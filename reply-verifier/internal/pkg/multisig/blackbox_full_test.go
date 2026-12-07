@@ -503,7 +503,8 @@ func TestBlackboxErrorsDoNotLeak(t *testing.T) {
 		p = f.params()
 		p.ScriptType = "p2tr"
 		_, err = multisig.NewRequest(p)
-		check("NewRequest unsupported", err)
+		check("NewRequest p2tr with this template", err)
+		bbWant(t, string(typ)+" NewRequest p2tr with this template", err, multisig.ErrTemplateInvalid)
 		p = f.params()
 		p.TxVersion = 1
 		_, err = multisig.NewRequest(p)

@@ -192,8 +192,8 @@ func TestBIP322MultisigFullVectors(t *testing.T) {
 	wantErr := map[string]error{
 		"p2pkh":           ErrUnsupportedScriptType,
 		"p2wpkh":          ErrUnsupportedScriptType,
-		"p2tr":            ErrUnsupportedScriptType,
-		"p2tr-time-lock":  ErrUnsupportedScriptType,
+		"p2tr":            ErrMalformedSignature, // key path: one witness item, not a script path
+		"p2tr-time-lock":  ErrTemplateInvalid,    // script path whose leaf is not multi_a
 		"p2sh-p2wpkh":     ErrMalformedSignature, // witness is <sig> <key>, no CHECKMULTISIG dummy
 		"p2wsh-time-lock": ErrMalformedSignature, // witness starts with a signature, not the dummy
 	}

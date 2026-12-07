@@ -1825,6 +1825,12 @@ func wtRejections(t testing.TB) []wtReject {
 	for _, st := range []multisig.ScriptType{"", "p2tr", "P2WSH", "wsh", "sh-wsh", "p2pkh", "p2wpkh", "p2sh-p2wpkh", "p2wsh "} {
 		w = wtBase(t, wtMain)
 		w.ScriptType = st
+		if st == "p2tr" {
+			// p2tr is a type now; without an internal key the wallet is
+			// not acceptable.
+			add(fmt.Sprintf("ScriptType %q without an internal key", st), w, wtMain, multisig.ErrDescriptorInvalid)
+			continue
+		}
 		add(fmt.Sprintf("ScriptType %q", st), w, wtMain, multisig.ErrUnsupportedScriptType)
 	}
 	return rs

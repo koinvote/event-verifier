@@ -19,8 +19,12 @@ type RequestParams struct {
 	Address string
 	// ScriptType says how Script is wrapped in Address.
 	ScriptType ScriptType
-	// Script is the m-of-n template (witness script or redeem script).
+	// Script is the m-of-n template (witness script or redeem script), or
+	// for P2TR the multi_a leaf.
 	Script []byte
+	// ControlBlock is P2TR only: the 33-byte control block of the leaf. It
+	// must be empty for the other types.
+	ControlBlock []byte
 	// Message is the reply plaintext the co-signers sign.
 	Message string
 	// TxVersion is the to_sign nVersion, 0 or 2. Services pass the version
@@ -36,22 +40,39 @@ type RequestParams struct {
 // the BIP-322 to_sign transaction and the digest every key signs. Build it
 // with NewRequest; it is immutable and safe for concurrent use.
 type Request struct {
-	template   *Template
-	scriptType ScriptType
-	script     []byte
-	address    btcutil.Address
-	message    string
-	net        *chaincfg.Params
-	pkScript   []byte
-	toSign     *wire.MsgTx
-	digest     []byte
+	// template is the OP_CHECKMULTISIG template (P2WSH, P2SH-P2WSH, P2SH);
+	// tapTemplate the multi_a leaf (P2TR). Exactly one is set.
+	template    *Template
+	tapTemplate *MultiATemplate
+	scriptType  ScriptType
+	script      []byte
+	// controlBlock is the P2TR control block, kept to compare with the one
+	// a full signature carries; nil for the other types.
+	controlBlock []byte
+	address      btcutil.Address
+	message      string
+	net          *chaincfg.Params
+	pkScript     []byte
+	toSign       *wire.MsgTx
+	// digest is the SIGHASH_ALL digest; for P2TR the SIGHASH_DEFAULT (0x00)
+	// digest 64-byte signatures sign.
+	digest []byte
 	// trezorDigest is the digest of the 6a00 to_sign, only to recognize a
 	// Trezor signature and refuse it with ErrTrezorVariant.
 	trezorDigest []byte
+	// digestAll and trezorDigestAll are P2TR only: the SIGHASH_ALL (0x01)
+	// digests 65-byte signatures sign.
+	digestAll       []byte
+	trezorDigestAll []byte
 }
 
 // NewRequest checks that p.Script is a multisig template that hashes to
 // p.Address and prepares the BIP-322 transactions for p.Message.
+//
+// For P2TR, p.Script must be a multi_a leaf (ErrTemplateInvalid) and
+// p.ControlBlock the control block under which that single leaf commits to
+// p.Address, parity included (BindTaprootAddress; ErrAddressMismatch). The
+// other types take no control block (ErrAddressMismatch).
 func NewRequest(p RequestParams) (*Request, error) {
 	if p.TxVersion != 0 && p.TxVersion != 2 {
 		return nil, fmt.Errorf("multisig: to_sign version must be 0 or 2, got %d", p.TxVersion)
@@ -59,9 +80,15 @@ func NewRequest(p RequestParams) (*Request, error) {
 	if !p.ScriptType.valid() {
 		return nil, ErrUnsupportedScriptType
 	}
+	if p.ScriptType == P2TR {
+		return newTaprootRequest(p)
+	}
 	tmpl, err := ParseTemplate(p.Script)
 	if err != nil {
 		return nil, err
+	}
+	if len(p.ControlBlock) != 0 {
+		return nil, fmt.Errorf("%w: only a p2tr address has a control block", ErrAddressMismatch)
 	}
 	addr, err := BindAddress(p.Address, p.ScriptType, p.Script, p.Net)
 	if err != nil {
@@ -96,16 +123,78 @@ func NewRequest(p RequestParams) (*Request, error) {
 	}, nil
 }
 
+// newTaprootRequest is NewRequest for P2TR: the leaf, then the control
+// block and the address, then the four digests (standard and 6a00 to_sign,
+// each under SIGHASH_DEFAULT and SIGHASH_ALL).
+func newTaprootRequest(p RequestParams) (*Request, error) {
+	tmpl, err := ParseMultiATemplate(p.Script)
+	if err != nil {
+		return nil, err
+	}
+	addr, err := BindTaprootAddress(p.Address, p.Script, p.ControlBlock, p.Net)
+	if err != nil {
+		return nil, err
+	}
+	pkScript, err := txscript.PayToAddrScript(addr)
+	if err != nil {
+		return nil, fmt.Errorf("multisig: output script: %w", err)
+	}
+	toSpendID := buildToSpend(p.Message, pkScript).TxHash()
+	toSign := buildToSign(toSpendID, p.TxVersion, outputStandard)
+	trezor := buildToSign(toSpendID, p.TxVersion, outputTrezor)
+	var d [4][]byte
+	for i, c := range []struct {
+		tx *wire.MsgTx
+		ht txscript.SigHashType
+	}{{toSign, txscript.SigHashDefault}, {toSign, txscript.SigHashAll}, {trezor, txscript.SigHashDefault}, {trezor, txscript.SigHashAll}} {
+		if d[i], err = tapscriptSigHash(p.Script, pkScript, c.tx, c.ht); err != nil {
+			return nil, fmt.Errorf("multisig: digest: %w", err)
+		}
+	}
+	return &Request{
+		tapTemplate:     tmpl,
+		scriptType:      P2TR,
+		script:          append([]byte(nil), p.Script...),
+		controlBlock:    append([]byte(nil), p.ControlBlock...),
+		address:         addr,
+		message:         p.Message,
+		net:             p.Net,
+		pkScript:        pkScript,
+		toSign:          toSign,
+		digest:          d[0],
+		digestAll:       d[1],
+		trezorDigest:    d[2],
+		trezorDigestAll: d[3],
+	}, nil
+}
+
 // M is the number of signatures required.
-func (r *Request) M() int { return r.template.M }
+func (r *Request) M() int {
+	if r.tapTemplate != nil {
+		return r.tapTemplate.M
+	}
+	return r.template.M
+}
 
 // N is the number of keys in the script.
-func (r *Request) N() int { return r.template.N() }
+func (r *Request) N() int {
+	if r.tapTemplate != nil {
+		return r.tapTemplate.N()
+	}
+	return r.template.N()
+}
 
-// Keys returns the script's compressed public keys in script order.
+// Keys returns the script's public keys in script order: compressed, or for
+// P2TR the leaf's 32-byte x-only keys.
 func (r *Request) Keys() [][]byte {
-	out := make([][]byte, len(r.template.Keys))
-	for i, k := range r.template.Keys {
+	var keys [][]byte
+	if r.tapTemplate != nil {
+		keys = r.tapTemplate.Keys
+	} else {
+		keys = r.template.Keys
+	}
+	out := make([][]byte, len(keys))
+	for i, k := range keys {
 		out[i] = append([]byte(nil), k...)
 	}
 	return out
@@ -114,7 +203,9 @@ func (r *Request) Keys() [][]byte {
 // TxVersion is the to_sign nVersion.
 func (r *Request) TxVersion() int32 { return r.toSign.Version }
 
-// SigHash returns the SIGHASH_ALL digest each key signs.
+// SigHash returns the SIGHASH_ALL digest each key signs; for P2TR the
+// SIGHASH_DEFAULT (hash type 0x00) digest of the standard to_sign, the one a
+// 64-byte signature signs.
 func (r *Request) SigHash() []byte { return append([]byte(nil), r.digest...) }
 
 // CheckPartialSignature checks one co-signer's signature before it is stored,
@@ -126,7 +217,15 @@ func (r *Request) SigHash() []byte { return append([]byte(nil), r.digest...) }
 // signature made for any other plaintext, address, script type or to_sign
 // version fails with ErrSignatureInvalid. One that verifies only against the
 // 6a00 to_sign Trezor signs fails with ErrTrezorVariant.
+//
+// For P2TR, pubKey is a leaf key's 32-byte x-only key (the compressed form
+// is not a signer) and sig a strict Schnorr signature (parseStrictSchnorr):
+// 64 bytes over the SIGHASH_DEFAULT digest, or 65 ending in 0x01 over the
+// SIGHASH_ALL digest. The checks come in the same order.
 func (r *Request) CheckPartialSignature(pubKey, sig []byte) (int, error) {
+	if r.tapTemplate != nil {
+		return r.checkTaprootSignature(pubKey, sig)
+	}
 	idx, ok := r.template.KeyIndex(pubKey)
 	if !ok {
 		return 0, ErrKeyNotInScript
@@ -144,11 +243,51 @@ func (r *Request) CheckPartialSignature(pubKey, sig []byte) (int, error) {
 	return 0, ErrSignatureInvalid
 }
 
+// checkTaprootSignature is CheckPartialSignature for P2TR.
+func (r *Request) checkTaprootSignature(xOnly, sig []byte) (int, error) {
+	idx, ok := r.tapTemplate.KeyIndex(xOnly)
+	if !ok {
+		return 0, ErrKeyNotInScript
+	}
+	parsed, hashType, err := parseStrictSchnorr(sig)
+	if err != nil {
+		return 0, err
+	}
+	standard, trezor := r.taprootDigests(hashType)
+	key := r.tapTemplate.pubKeys[idx]
+	if parsed.Verify(standard, key) {
+		return idx, nil
+	}
+	if parsed.Verify(trezor, key) {
+		return 0, ErrTrezorVariant
+	}
+	return 0, ErrSignatureInvalid
+}
+
+// taprootDigests returns the standard and the 6a00 digest of a P2TR request
+// under a hash type parseStrictSchnorr accepted.
+func (r *Request) taprootDigests(hashType txscript.SigHashType) (standard, trezor []byte) {
+	if hashType == txscript.SigHashAll {
+		return r.digestAll, r.trezorDigestAll
+	}
+	return r.digest, r.trezorDigest
+}
+
 // checkByIndex is CheckPartialSignature for a signature already stored under
 // a key index.
 func (r *Request) checkByIndex(idx int, sig []byte) error {
 	if idx < 0 || idx >= r.N() {
 		return ErrKeyNotInScript
+	}
+	if r.tapTemplate != nil {
+		parsed, hashType, err := parseStrictSchnorr(sig)
+		if err != nil {
+			return err
+		}
+		if standard, _ := r.taprootDigests(hashType); !parsed.Verify(standard, r.tapTemplate.pubKeys[idx]) {
+			return ErrSignatureInvalid
+		}
+		return nil
 	}
 	parsed, err := parseStrictSignature(sig)
 	if err != nil {
@@ -162,9 +301,10 @@ func (r *Request) checkByIndex(idx int, sig []byte) error {
 
 // Assemble builds the full signature from validated partial signatures, keyed
 // by their position in the script. It uses the m signatures of the lowest key
-// indices, puts them in script order after the OP_CHECKMULTISIG dummy, and
-// verifies the result with (*Request).VerifyFull, script engine included. It
-// returns the "ful..." string.
+// indices, puts them in script order after the OP_CHECKMULTISIG dummy (for
+// P2TR: in their slots, see setTaprootSpend), and verifies the result with
+// (*Request).VerifyFull, script engine included. It returns the "ful..."
+// string.
 func (r *Request) Assemble(sigs map[int][]byte) (string, error) {
 	idx := sortedIndices(sigs)
 	for _, i := range idx {
@@ -314,6 +454,11 @@ func failureReason(err error) string {
 // spend returns to_sign signed with the signatures of pick (key indices in
 // ascending order).
 func (r *Request) spend(pick []int, sigs map[int][]byte) (*wire.MsgTx, error) {
+	if r.tapTemplate != nil {
+		tx := r.toSign.Copy()
+		setTaprootSpend(tx.TxIn[0], r.tapTemplate.N(), r.script, r.controlBlock, pick, sigs)
+		return tx, nil
+	}
 	ordered := make([][]byte, len(pick))
 	for j, i := range pick {
 		ordered[j] = sigs[i]
@@ -353,6 +498,10 @@ func (r *Request) finish(tx *wire.MsgTx) (string, error) {
 // rather than the package-level VerifyFull, to check a full signature against
 // a stored request, building the Request from the stored row (including its
 // tx_version, not the current configuration).
+//
+// For P2TR the witness's leaf and control block must also be this request's,
+// byte for byte. Under the hash assumptions no other leaf or control block
+// verifies for the address; the comparison is a second line.
 func (r *Request) VerifyFull(fullSig string) (FullResult, error) {
 	res, err := VerifyFull(r.address.EncodeAddress(), r.message, fullSig, r.net)
 	if err != nil {
@@ -361,6 +510,16 @@ func (r *Request) VerifyFull(fullSig string) (FullResult, error) {
 	if res.TxVersion != r.toSign.Version {
 		return res, fmt.Errorf("%w: signed with to_sign version %d, the request uses %d",
 			ErrSignatureInvalid, res.TxVersion, r.toSign.Version)
+	}
+	if r.tapTemplate != nil {
+		tx, err := decodeFull(fullSig)
+		if err != nil {
+			return res, err
+		}
+		w := tx.TxIn[0].Witness
+		if len(w) < 2 || !bytes.Equal(w[len(w)-2], r.script) || !bytes.Equal(w[len(w)-1], r.controlBlock) {
+			return res, fmt.Errorf("%w: the leaf or control block is not the request's", ErrSignatureInvalid)
+		}
 	}
 	return res, nil
 }

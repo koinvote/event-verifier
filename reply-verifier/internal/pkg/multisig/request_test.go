@@ -113,7 +113,7 @@ func TestNewRequestRejects(t *testing.T) {
 	}{
 		{"version 1", func(p *RequestParams) { p.TxVersion = 1 }, nil},
 		{"version 3", func(p *RequestParams) { p.TxVersion = 3 }, nil},
-		{"unknown script type", func(p *RequestParams) { p.ScriptType = "p2tr" }, ErrUnsupportedScriptType},
+		{"p2tr with a bc1q template", func(p *RequestParams) { p.ScriptType = "p2tr" }, ErrTemplateInvalid},
 		{"script of another wallet", func(p *RequestParams) { p.Script = other.script }, ErrAddressMismatch},
 		{"not a template", func(p *RequestParams) { p.Script = []byte{0x51} }, ErrTemplateInvalid},
 		{"wrong script type", func(p *RequestParams) { p.ScriptType = P2SH }, ErrAddressMismatch},

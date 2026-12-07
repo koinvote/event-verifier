@@ -20,9 +20,11 @@ type FullResult struct {
 	// M and N: the script requires M signatures from N keys.
 	M, N int
 	// ValidSignatures counts the signatures that verify, matched to keys in
-	// order as OP_CHECKMULTISIG matches them.
+	// order as OP_CHECKMULTISIG matches them (for P2TR: each under the key of
+	// its slot).
 	ValidSignatures int
-	// KeyIndices are the script positions of the keys that signed.
+	// KeyIndices are the script positions of the keys that signed, in
+	// ascending order.
 	KeyIndices []int
 	// TxVersion is the to_sign nVersion, 0 or 2.
 	TxVersion int32
@@ -36,6 +38,13 @@ type FullResult struct {
 // DER, low S and SIGHASH_ALL, after the empty CHECKMULTISIG dummy; every push
 // minimally encoded; nLockTime and nSequence 0. Only then does it run the
 // script engine with the standard verification flags.
+//
+// For a P2TR address it requires a script-path spend of a single multi_a
+// leaf: an empty scriptSig and the witness [slot(n-1), ..., slot(0), leaf,
+// control block] with a 33-byte control block of leaf version 0xc0, no annex,
+// and exactly m non-empty slots, each a strict Schnorr signature
+// (parseStrictSchnorr) by the key of its slot; the order of these checks is
+// verifyTaprootSpend's.
 //
 // When the error is ErrTrezorVariant or ErrTimeLockNotAllowed, everything
 // else verified, script engine included; the result is filled in. For other
@@ -99,6 +108,10 @@ func verifyFull(address, message, fullSig string, net *chaincfg.Params, engine f
 	trezorOutput := bytes.Equal(out.PkScript, outputTrezor.pkScript())
 	if !trezorOutput && !bytes.Equal(out.PkScript, outputStandard.pkScript()) {
 		return res, fmt.Errorf("%w: to_sign output must be OP_RETURN", ErrMalformedSignature)
+	}
+
+	if _, ok := addr.(*btcutil.AddressTaproot); ok {
+		return verifyTaprootSpend(res, address, tx, pkScript, trezorOutput, net, engine)
 	}
 
 	scriptType, script, sigs, err := splitSpend(addr, in)
@@ -223,7 +236,7 @@ func decodeFull(fullSig string) (*wire.MsgTx, error) {
 // takes time quadratic in the length (a 1 MiB string took 5-10 s).
 const maxAddressLength = 90
 
-// decodeAddress accepts a P2WSH or P2SH address of net in its standard
+// decodeAddress accepts a P2WSH, P2SH or P2TR address of net in its standard
 // spelling.
 func decodeAddress(address string, net *chaincfg.Params) (btcutil.Address, error) {
 	if len(address) > maxAddressLength {
@@ -238,17 +251,18 @@ func decodeAddress(address string, net *chaincfg.Params) (btcutil.Address, error
 		return nil, fmt.Errorf("%w: address is not a standard %s address", ErrAddressMismatch, net.Name)
 	}
 	switch addr.(type) {
-	case *btcutil.AddressWitnessScriptHash, *btcutil.AddressScriptHash:
+	case *btcutil.AddressWitnessScriptHash, *btcutil.AddressScriptHash, *btcutil.AddressTaproot:
 		return addr, nil
 	default:
-		return nil, fmt.Errorf("%w: only P2WSH and P2SH addresses carry a multisig script", ErrUnsupportedScriptType)
+		return nil, fmt.Errorf("%w: only P2WSH, P2SH and P2TR addresses carry a multisig script", ErrUnsupportedScriptType)
 	}
 }
 
 // maxWitnessItems bounds the witness items prescanToSign lets through: the
 // most any OP_CHECKMULTISIG spend can have (the dummy, 20 signatures and the
-// script). A template allows 17; the margin lets ParseTemplate, not this
-// scan, report a script with too many keys.
+// script). A template allows 17, and so does a P2TR spend (15 slots, the leaf
+// and the control block); the margin lets ParseTemplate or
+// ParseMultiATemplate, not this scan, report a script with too many keys.
 const maxWitnessItems = txscript.MaxPubKeysPerMultiSig + 2
 
 // prescanToSign walks a serialized to_sign without allocating: version, an
