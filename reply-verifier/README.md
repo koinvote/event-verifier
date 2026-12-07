@@ -1,6 +1,6 @@
 # Reply Verifier
 
-Version: 1.0.0
+Version: 1.1.0
 
 `verify-reply` checks the Bitcoin signature of a Koinvote reply: that the
 reply's plaintext was signed by the key of the address that replied, or, for a
