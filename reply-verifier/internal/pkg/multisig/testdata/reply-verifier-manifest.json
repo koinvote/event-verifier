@@ -1,0 +1,155 @@
+{
+  "schema": "koinvote/reply-verifier-manifest/v1",
+  "note": "github.com/koinvote/event-verifier/reply-verifier carries byte-for-byte copies of these files. After an intended change: UPDATE_GOLDEN=1 go test ./internal/pkg/multisig -run TestReplyVerifierManifest, then sync that repository with reply-verifier/scripts/sync-from-backend.sh.",
+  "files": [
+    {
+      "path": "internal/pkg/multisig/address.go",
+      "sha256": "7f756921076e510ad19da3415256e5969fe23ffc7100a73991161093d4c9b3e9"
+    },
+    {
+      "path": "internal/pkg/multisig/bip322.go",
+      "sha256": "ca478810e07c026858376330e539f38b81eb2adb39f5ffe091e379c2d8bc5526"
+    },
+    {
+      "path": "internal/pkg/multisig/blackbox_full_test.go",
+      "sha256": "1f1b5ce8c5427d618d1d4c073c7f62687dcca42d67a7d082b1eb9eb939011674"
+    },
+    {
+      "path": "internal/pkg/multisig/blackbox_helpers_test.go",
+      "sha256": "4167a5c6c2cf321b3a329c83f5d6df992ddff12e99e3eee79093ede47462dcfd"
+    },
+    {
+      "path": "internal/pkg/multisig/blackbox_signature_test.go",
+      "sha256": "b75b84e0a35ccca576a5884689bbd29fe4ad65e9bb6b5300c12e9ccc005324aa"
+    },
+    {
+      "path": "internal/pkg/multisig/blackbox_test.go",
+      "sha256": "fe01f78355d24b1b574cfe540c8f05b2ac4bf5fce2364d3348598094329ebae3"
+    },
+    {
+      "path": "internal/pkg/multisig/differential_test.go",
+      "sha256": "e6a4be83a086b006e7f2718beabf6a20530f0268c0f168287bd4ba6da3aa68b5"
+    },
+    {
+      "path": "internal/pkg/multisig/extkey.go",
+      "sha256": "1dd0767fe82164d869a0532dddb91934edc226a007baaf2496fe051f5c0c4e00"
+    },
+    {
+      "path": "internal/pkg/multisig/frontend_golden_test.go",
+      "sha256": "b67d8a7dfaa4b8a52b94ebcdeab63b63c345afaf9c96fc8134345df1a021db5e"
+    },
+    {
+      "path": "internal/pkg/multisig/full.go",
+      "sha256": "b6d2f2438f11f7e1d31fb8d636d75a5aff2e00770c14d14dd77086b799b8f4ab"
+    },
+    {
+      "path": "internal/pkg/multisig/full_test.go",
+      "sha256": "32861b31ce6997082cddb96ca4dd283c4d08be165d7f9d45501d2394d5f3aaf3"
+    },
+    {
+      "path": "internal/pkg/multisig/fuzz_test.go",
+      "sha256": "c4a1ce84e643fc231e990d999e198caf9558a7949497b9322e1c4cc3986a2bda"
+    },
+    {
+      "path": "internal/pkg/multisig/helpers_test.go",
+      "sha256": "ecd2c9cdb5e6100bf4b96d5433b784910b3ce539434e03dc84d643591241dbe8"
+    },
+    {
+      "path": "internal/pkg/multisig/multisig.go",
+      "sha256": "3f88908a78a1a06a1eb7c9ce651d6cbb12e70cee1bddd3997b87bff0ac380c13"
+    },
+    {
+      "path": "internal/pkg/multisig/reply_verifier_manifest_test.go",
+      "sha256": "c2454ddaace219932bc54f5ea5c6e80a238c86dfe5180cd8df2d8751c2cb7fbd"
+    },
+    {
+      "path": "internal/pkg/multisig/request.go",
+      "sha256": "ca7ccbde4c3e64a0eed8b4f76b8b1faf670bfb8d159f3c8ee6fa4930d6c966e8"
+    },
+    {
+      "path": "internal/pkg/multisig/request_test.go",
+      "sha256": "f5fcc946bcb94ad6fa42f5cb9d2a6a745f155d0647e2e55286aba221c9d48f89"
+    },
+    {
+      "path": "internal/pkg/multisig/signature.go",
+      "sha256": "ae9774611cdafe8c37c35c50164097bd9e0a9aa0736b9ae81140d827a4635592"
+    },
+    {
+      "path": "internal/pkg/multisig/signature_test.go",
+      "sha256": "dfef6ca842c80600487fc737ffa0e898a8e90e0d5e33b8b2c93556a3f0cc767e"
+    },
+    {
+      "path": "internal/pkg/multisig/template.go",
+      "sha256": "29f9e886ce8a0a66c6bfaac07f4edbeb6a1f55b584bfc22b3a2ca68aecb6f220"
+    },
+    {
+      "path": "internal/pkg/multisig/template_test.go",
+      "sha256": "4c78673e4c9b1e1f273df2121d773ed5bcabd54a49b122790f92e3b615ca5399"
+    },
+    {
+      "path": "internal/pkg/multisig/testdata/bip322-basic-test-vectors.json",
+      "sha256": "a9184da5687b9cb7a1863807f4a8f4d743ec07d4f683f707cb85ce72f5b33f47"
+    },
+    {
+      "path": "internal/pkg/multisig/testdata/bip322-generated-test-vectors.json",
+      "sha256": "187205f77b4a639f8d7e9a8e9d9070204a4c6658cf925569001b4d15f02a6539"
+    },
+    {
+      "path": "internal/pkg/multisig/testdata/frontend_golden_v1.json",
+      "sha256": "748d7ba3561f3f91cdfcf4a418258270d3a62a7c58a2e605e143cc32783671ab"
+    },
+    {
+      "path": "internal/pkg/multisig/testdata/trezor-emulator-6a00.json",
+      "sha256": "4535243e8ed06525dc4ca53cc08ad69772cc167c077f914daabad77c5067711b"
+    },
+    {
+      "path": "internal/pkg/multisig/trezor_test.go",
+      "sha256": "dfe1bca7bf5623fb9c0436c7da355768712aaf7a48c52e46b52754d15463c548"
+    },
+    {
+      "path": "internal/pkg/multisig/vectors_test.go",
+      "sha256": "988595bc9c459f956b0d46a266ef89c28b65a9bf2f276051e0dd3c7df643a433"
+    },
+    {
+      "path": "internal/pkg/multisig/wallet.go",
+      "sha256": "85ef9b5c90a7b7644fb8927f706832041b20493df800d4d460601962f902f6b3"
+    },
+    {
+      "path": "internal/pkg/multisig/wallet_origin_limit_test.go",
+      "sha256": "e7f52db7b0fddf7f7fae02e88f5d5996d0f18f57e21f7f01a5ddc5549b125365"
+    },
+    {
+      "path": "internal/pkg/multisig/wallet_test.go",
+      "sha256": "a7fbe6aaf13af368e3e09de02d0978e19863080bcb02b98ee7fc1c7ce90c8e57"
+    },
+    {
+      "path": "internal/pkg/signature/qr_wallets_test.go",
+      "sha256": "fbd39435e19ac8606d440bb9c699adb39b9f3d515125ae64e9b8b1ef08c368aa"
+    },
+    {
+      "path": "internal/pkg/signature/taproot_test.go",
+      "sha256": "c6271d3784c28fa1d327032288cdaf0bf67f845aa5d64651c46ff35e78e356d7"
+    },
+    {
+      "path": "internal/pkg/signature/testdata/qr_wallets.json",
+      "sha256": "35fc217aeffb403a3323a3f989b3afef01f69d047feaeefdb57d7c1518d0b042"
+    },
+    {
+      "path": "internal/pkg/signature/verifier.go",
+      "sha256": "ac003e7f1c72eed4edb9384746390566c6e7c5b3b82d3cc83c4de255bed53e1b"
+    },
+    {
+      "path": "internal/pkg/signature/verifier_test.go",
+      "sha256": "dd24c3300293e94b01c05ed37e6507005b01192e890546ca963bc50112a8ff89"
+    }
+  ],
+  "modules": {
+    "github.com/bitonicnl/verify-signed-message": "v0.8.2",
+    "github.com/btcsuite/btcd": "v0.25.0",
+    "github.com/btcsuite/btcd/btcec/v2": "v2.3.5",
+    "github.com/btcsuite/btcd/btcutil": "v1.1.6",
+    "github.com/btcsuite/btcd/chaincfg/chainhash": "v1.1.0",
+    "github.com/decred/dcrd/dcrec/secp256k1/v4": "v4.4.0",
+    "golang.org/x/crypto": "v0.58.0"
+  }
+}
