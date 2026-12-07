@@ -428,10 +428,8 @@ func craftedMultisigCases(t *testing.T) []craftedCase {
 			name: "valid full, P2WPKH address (S-MS-TYPE)", address: qrByID(t, qr, "krux-84-0-0").Address, plaintext: base.Plaintext,
 			full: base.Full, want: check.ClassMultisigUnsupported,
 		},
-		{
-			name: "valid full, P2TR address (S-MS-TYPE)", address: qrByID(t, qr, "krux-86-0-0").Address, plaintext: base.Plaintext,
-			full: base.Full, want: check.ClassMultisigUnsupported,
-		},
+		// A P2TR address carries a multisig script too (backend d9b0271 on):
+		// TestCheckSignatureTaprootAddressType has that case.
 		{
 			name: "valid full, P2PKH address (S-MS-TYPE)", address: qrByID(t, qr, "krux-44-0-0").Address, plaintext: base.Plaintext,
 			full: base.Full, want: check.ClassMultisigUnsupported,

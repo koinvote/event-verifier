@@ -1,0 +1,71 @@
+frontend_golden_taproot_v1.json - how it was produced and how it is checked
+==========================================================================
+
+What it is
+----------
+Golden vectors for bc1p multisig: a single-leaf taproot script path whose
+leaf is a multi_a template (taproot multisig spec §3.10). The frontend
+copies the file unchanged to src/utils/multisig/testdata/ and must reproduce
+every value byte for byte. frontend_golden_v1.json is a separate file and is
+not changed by any of this.
+
+How it was produced
+-------------------
+  UPDATE_GOLDEN=1 go test ./internal/pkg/multisig -run TestFrontendGoldenTaproot
+
+The generator is internal/pkg/multisig/frontend_golden_taproot_test.go.
+Inputs are public and fixed: signers s0..s14 from the seeds of
+frontend_golden_v1.json (SHA-256("koinvote-frontend-golden/v1/signer/" + i)),
+account path m/48'/0'/0'/3', the NUMS extended key (chain code
+SHA-256("koinvote-frontend-golden/v1/nums-chaincode"), key 02 || H), the
+event, nonce and answers of v1, mainnet. Nothing depends on time or
+randomness: every BIP-340 signature uses aux_rand of 32 zero bytes, and the
+test builds the file twice and requires both builds to be identical.
+
+The file was first written while the package did not yet implement P2TR,
+with a stand-in implementation written from the same spec; the package is
+expected to reproduce it unchanged. A mismatch means the package or the file
+is wrong, and has to be resolved against the spec, not by regenerating.
+
+What checks every entry
+-----------------------
+1. On every run of TestFrontendGoldenTaproot, before the file is compared or
+   written, each entry is checked three ways:
+
+   a. by this package: DeriveWallet and BindWallet (payload), TaprootCommit,
+      BindTaprootAddress, NewRequest, Request.SigHash, CheckPartialSignature
+      (every 64- and 65-byte signature, the Trezor signature and every
+      signature check), Assemble and (*Request).VerifyFull;
+
+   b. by a second computation in the generator that shares no code with the
+      package: leaf keys and internal keys derived with btcd's hdkeychain;
+      the leaf written byte by byte; leaf hash, output key, parity, control
+      block and address from txscript.NewBaseTapLeaf, ComputeTaprootOutputKey,
+      ControlBlock.ToBytes and btcutil.NewAddressTaproot; the wallet hash from
+      the preimage of spec §2.8 written out with hdkeychain's parent nodes;
+      to_spend and to_sign built from BIP-322 directly; each of the four
+      digests computed by txscript.CalcTapscriptSignaturehash AND from the
+      212-byte BIP-341/342 message of spec §2.5 assembled byte by byte, the two
+      required to agree; every signature checked with schnorr.Verify;
+
+   c. by btcd v0.25.0's script engine (txscript.NewEngine with
+      StandardVerifyFlags), run directly on every "full" and "full_all", with
+      the witness required to be [slot n-1, ..., slot 0, leaf, control block].
+
+   PSBTs are parsed back, their maps must be in key order, and the digest
+   recomputed from their own fields must equal Request.SigHash.
+
+2. Once, outside this repository, a standalone re-computation written in
+   Python from the BIPs (its own secp256k1 arithmetic, BIP-32 CKDpub, BIP-340
+   verification, BIP-341 tagged hashes and signature message, bech32m,
+   base58check, the BIP-380 descriptor checksum, BIP-322 transactions, the
+   wallet hash preimage of §2.8 and the PSBT layout of §4.7) recomputed from
+   the file alone every address, internal key, leaf, leaf hash, output key,
+   control block, wallet hash, payload, descriptor checksum, to_spend,
+   to_sign, digest, partial signature, full signature (slot mapping
+   included), PSBT field and signature-check verdict: 2,253 checks, no
+   failure. Both control block parities (c0 and c1) occur in the file.
+
+3. The black-box tests blackbox_taproot_*_test.go read the file and check it
+   again against btcd and against parsers and preimages written in those
+   tests (B-1, B-5, B-7, B-8, B-14, B-15, B-17, B-20, B-21, B-28, B-30).

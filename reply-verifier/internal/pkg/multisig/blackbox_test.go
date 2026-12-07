@@ -476,8 +476,14 @@ func TestBlackboxOfficialVectors(t *testing.T) {
 			for _, s := range v.Sigs {
 				_, err := multisig.VerifyFull(v.Address, v.Message, s, bbMain)
 				switch v.Type {
-				case "p2pkh", "p2wpkh", "p2tr", "p2tr-time-lock":
+				case "p2pkh", "p2wpkh":
 					bbWant(t, v.Type, err, multisig.ErrUnsupportedScriptType)
+				case "p2tr":
+					// A key-path spend: one witness item, not a script path.
+					bbWant(t, v.Type, err, multisig.ErrMalformedSignature)
+				case "p2tr-time-lock":
+					// A script path whose leaf is not multi_a.
+					bbWant(t, v.Type, err, multisig.ErrTemplateInvalid)
 				case "p2wsh-time-lock":
 					// A 62-character bc1q whose script is not a template:
 					// it must be refused (spec: never accept a non-template
@@ -1017,7 +1023,12 @@ func TestBlackboxAddressBinding(t *testing.T) {
 		// Unsupported script types.
 		for _, bogus := range []multisig.ScriptType{"", "p2tr", "P2WSH", "p2wpkh", "p2sh-p2wpkh", "p2wsh "} {
 			_, err := multisig.NewRequest(multisig.RequestParams{Address: x.addr, ScriptType: bogus, Script: x.script, Message: x.msg, Net: bbMain})
-			bbWant(t, fmt.Sprintf("NewRequest type %q", bogus), err, multisig.ErrUnsupportedScriptType)
+			if bogus == "p2tr" {
+				// p2tr is a type now; this script is not its multi_a leaf.
+				bbWant(t, fmt.Sprintf("NewRequest type %q", bogus), err, multisig.ErrTemplateInvalid)
+			} else {
+				bbWant(t, fmt.Sprintf("NewRequest type %q", bogus), err, multisig.ErrUnsupportedScriptType)
+			}
 			_, err = multisig.AddressFromScript(bogus, x.script, bbMain)
 			bbWant(t, fmt.Sprintf("AddressFromScript type %q", bogus), err, multisig.ErrUnsupportedScriptType)
 			_, err = multisig.BindAddress(x.addr, bogus, x.script, bbMain)
@@ -1055,6 +1066,14 @@ func TestBlackboxAddressBinding(t *testing.T) {
 			bbWant(t, fmt.Sprintf("NewRequest %T as %s", a, typ), err, multisig.ErrAddressMismatch, multisig.ErrUnsupportedScriptType)
 		}
 		_, err := multisig.VerifyFull(a.EncodeAddress(), x.msg, x.full(t, 0, 1), bbMain)
+		if _, ok := a.(*btcutil.AddressTaproot); ok {
+			// SPEC-AMBIGUITY: not in the taproot spec's list of tests to
+			// change (§3.9). A bc1p address is now read (§3.4 step 1), so
+			// a full signature made for another address fails where the
+			// to_sign does not spend this address's to_spend (step 2).
+			bbWant(t, fmt.Sprintf("VerifyFull %T", a), err, multisig.ErrSignatureInvalid)
+			continue
+		}
 		bbWant(t, fmt.Sprintf("VerifyFull %T", a), err, multisig.ErrUnsupportedScriptType, multisig.ErrAddressMismatch)
 	}
 

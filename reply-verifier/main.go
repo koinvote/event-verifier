@@ -11,7 +11,7 @@ import (
 )
 
 // toolVersion is printed by --version and stated in the README.
-const toolVersion = "1.0.0"
+const toolVersion = "1.1.0"
 
 // backendCommit is BACKEND_COMMIT, written by scripts/sync-from-backend.sh:
 // the backend commit the copies under internal/pkg come from, its branch and

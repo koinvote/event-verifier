@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -12,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -244,5 +247,117 @@ func TestNoNetworkPackages(t *testing.T) {
 		if !found {
 			t.Errorf("go list -deps . does not list %s", want)
 		}
+	}
+}
+
+// releases lists, oldest first, every release that took the copies under
+// internal/pkg from another backend commit or raised the MINOR or MAJOR
+// version: the version, the backend commit BACKEND_COMMIT records, and the
+// SHA-256 of the manifest copied from that commit
+// (internal/pkg/multisig/testdata/reply-verifier-manifest.json, which holds
+// the SHA-256 of every other copied file and the module versions; the copied
+// TestReplyVerifierManifest checks the copies against it). A sync adds a row
+// (spec §5.5: every sync raises the version).
+var releases = []struct {
+	version, backendCommit, manifestSHA256 string
+}{
+	{"1.0.0", "9a80f1d12684b8b23fdd5e4f675fcaf8a3519bcd", "54f01b3584cc4fc22b2e414811133921d76340c570dc3e2615a4847e331c970c"},
+	// bc1p (taproot script-path) multisig is accepted: MINOR (taproot
+	// multisig spec §3.11).
+	{"1.1.0", "d9b0271430a3a233c1bbe9252aa1ff4c52576414", "488defb658a3ca6dde4cec6fb2f0c2cfaa7792583f98c39e694f485c53448ab0"},
+}
+
+func parseVersion(t *testing.T, v string) [3]int {
+	t.Helper()
+	m := regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)$`).FindStringSubmatch(v)
+	if m == nil {
+		t.Fatalf("version %q is not x.y.z", v)
+	}
+	var out [3]int
+	for i := range out {
+		n, err := strconv.Atoi(m[i+1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[i] = n
+	}
+	return out
+}
+
+func versionLess(a, b [3]int) bool {
+	for i := range a {
+		if a[i] != b[i] {
+			return a[i] < b[i]
+		}
+	}
+	return false
+}
+
+// Taproot multisig spec §5.3 V-1 and V-7, spec §5.5: BACKEND_COMMIT names
+// the backend commit the copies were synced from (the manifest copied with
+// them is that commit's), and toolVersion is the release made with it, or a
+// PATCH release after it.
+func TestReleaseMatchesBackendCommit(t *testing.T) {
+	hex40 := regexp.MustCompile(`^[0-9a-f]{40}$`)
+	hex64 := regexp.MustCompile(`^[0-9a-f]{64}$`)
+	for i, r := range releases {
+		if !hex40.MatchString(r.backendCommit) || !hex64.MatchString(r.manifestSHA256) {
+			t.Fatalf("releases[%d] (%s): commit %q, manifest SHA-256 %q", i, r.version, r.backendCommit, r.manifestSHA256)
+		}
+		if i > 0 && !versionLess(parseVersion(t, releases[i-1].version), parseVersion(t, r.version)) {
+			t.Fatalf("releases[%d]: version %s does not come after %s", i, r.version, releases[i-1].version)
+		}
+	}
+	last := releases[len(releases)-1]
+
+	want, got := parseVersion(t, last.version), parseVersion(t, toolVersion)
+	if got[0] != want[0] || got[1] != want[1] || got[2] < want[2] {
+		t.Errorf("toolVersion is %s; the newest release is %s (backend %.12s), so it must be %d.%d.x with x >= %d. "+
+			"A sync raises the version and adds its row to releases (spec §5.5)", toolVersion, last.version, last.backendCommit, want[0], want[1], want[2])
+	}
+
+	b, err := os.ReadFile("BACKEND_COMMIT")
+	if err != nil {
+		t.Fatal(err)
+	}
+	commit, _, _ := strings.Cut(string(b), "\n")
+	if commit != last.backendCommit {
+		t.Errorf("BACKEND_COMMIT records %s; the newest release (%s) was synced from %s", commit, last.version, last.backendCommit)
+	}
+
+	manifest, err := os.ReadFile("internal/pkg/multisig/testdata/reply-verifier-manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(manifest)
+	if h := hex.EncodeToString(sum[:]); h != last.manifestSHA256 {
+		t.Errorf("the copied manifest's SHA-256 is %s; the backend's manifest at %.12s (release %s) is %s. "+
+			"The copies are not the ones of the commit BACKEND_COMMIT names", h, last.backendCommit, last.version, last.manifestSHA256)
+	}
+}
+
+// Taproot multisig spec §3.11: the README tells users to try every example,
+// the bc1p multisig one included, and no longer says bc1p multisig is not
+// accepted.
+func TestReadmeExamplesAndTaproot(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{"multisig-tr-2of3.txt": true}
+	entries, err := os.ReadDir("examples")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		names[e.Name()] = true
+	}
+	for name := range names {
+		if !bytes.Contains(readme, []byte("./verify-reply < examples/"+name)) {
+			t.Errorf("README does not tell users to run ./verify-reply < examples/%s", name)
+		}
+	}
+	if bytes.Contains(readme, []byte("addresses are not accepted yet")) {
+		t.Error("README still says multisig bc1p addresses are not accepted")
 	}
 }

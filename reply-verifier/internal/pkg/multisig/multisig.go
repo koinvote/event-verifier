@@ -1,8 +1,9 @@
-// Package multisig verifies BIP-322 "full" signatures for m-of-n
-// OP_CHECKMULTISIG addresses: P2WSH (bc1q, 62 characters on mainnet),
-// P2SH-P2WSH and legacy P2SH (both 3...). The multisig reply flow uses it to
-// check each co-signer's partial signature when it is uploaded, and to
-// assemble and verify the full signature when the reply is submitted.
+// Package multisig verifies BIP-322 "full" signatures for m-of-n multisig
+// addresses: P2WSH (bc1q, 62 characters on mainnet), P2SH-P2WSH and legacy
+// P2SH (both 3...) with an OP_CHECKMULTISIG template, and P2TR (bc1p) whose
+// script tree is a single multi_a leaf (taproot.go). The multisig reply flow
+// uses it to check each co-signer's partial signature when it is uploaded,
+// and to assemble and verify the full signature when the reply is submitted.
 //
 // It is deliberately separate from internal/pkg/signature. The shared
 // VerifyBitcoinSignature serves replies, event creation, admin login and
@@ -12,10 +13,10 @@
 // BIP-322 proves that a script can be satisfied, not that anybody signed: a
 // script without a signature check verifies for any message. So every entry
 // point first requires the script to be a plain m-of-n template
-// (ParseTemplate), and nothing here hands a script to the script engine before
-// that. The template parser reads the script byte by byte instead of using
-// txscript.GetScriptClass/CalcMultiSigStats, which accept m = 0 and anything
-// in the key slots.
+// (ParseTemplate, or ParseMultiATemplate for a P2TR leaf), and nothing here
+// hands a script to the script engine before that. The template parsers read
+// the script byte by byte instead of using txscript.GetScriptClass/
+// CalcMultiSigStats, which accept m = 0 and anything in the key slots.
 //
 // The to_sign version (0 or 2) is part of what is signed. A service takes it
 // from the stored request, never from the current configuration, and checks
@@ -36,11 +37,17 @@ const (
 	P2SHP2WSH ScriptType = "p2sh-p2wsh"
 	// P2SH is a legacy script hash with the template as redeem script (3...).
 	P2SH ScriptType = "p2sh"
+	// P2TR is a single-leaf taproot script path whose leaf is a multi_a
+	// template (bc1p...). Its address needs an internal key as well as the
+	// leaf, so AddressFromScript and BindAddress, written for the three
+	// OP_CHECKMULTISIG types, refuse it with ErrUnsupportedScriptType; P2TR
+	// goes through ParseMultiATemplate, TaprootCommit and BindTaprootAddress.
+	P2TR ScriptType = "p2tr"
 )
 
 func (t ScriptType) valid() bool {
 	switch t {
-	case P2WSH, P2SHP2WSH, P2SH:
+	case P2WSH, P2SHP2WSH, P2SH, P2TR:
 		return true
 	}
 	return false
@@ -75,7 +82,8 @@ const (
 // returned errors wrap them with detail.
 var (
 	// ErrTemplateInvalid: the script is not exactly OP_m <n compressed keys>
-	// OP_n OP_CHECKMULTISIG with 1 <= m <= n <= 15 and no repeated key.
+	// OP_n OP_CHECKMULTISIG with 1 <= m <= n <= 15 and no repeated key, or,
+	// for P2TR, not exactly a multi_a leaf (ParseMultiATemplate).
 	ErrTemplateInvalid = errors.New("script is not a standard m-of-n multisig template")
 
 	// ErrTooManyKeys: the script lists more than MaxKeys keys. Errors that
@@ -83,22 +91,28 @@ var (
 	ErrTooManyKeys = errors.New("more than 15 keys")
 
 	// ErrUnsupportedScriptType: the address or script type is not P2WSH,
-	// P2SH-P2WSH or P2SH.
+	// P2SH-P2WSH, P2SH or P2TR (or is P2TR where only the three
+	// OP_CHECKMULTISIG types apply).
 	ErrUnsupportedScriptType = errors.New("unsupported address or script type")
 
 	// ErrAddressMismatch: the script does not hash to the address on this
-	// network, or the address is not written in its standard form.
+	// network, or the address is not written in its standard form. For P2TR
+	// also: the control block is not the 33-byte one of a single 0xc0 leaf,
+	// or its internal key and parity do not give the address.
 	ErrAddressMismatch = errors.New("script does not hash to this address")
 
 	// ErrDescriptorInvalid: a wallet given to DeriveWallet or BindWallet is
 	// not acceptable: a key that is not a valid extended public key for this
 	// network (an extended private key included), a malformed fingerprint,
 	// origin path or child path, no keys, M outside 1..n, or two keys that
-	// derive the same public key.
+	// derive the same public key; for P2TR also a missing or malformed
+	// internal key, and an internal key given with another script type.
 	ErrDescriptorInvalid = errors.New("invalid multisig wallet description")
 
 	// ErrSignatureNotStrict: a signature is not strict DER with a low S value
-	// followed by SIGHASH_ALL (0x01), at most 73 bytes; the script engine
+	// followed by SIGHASH_ALL (0x01), at most 73 bytes; for P2TR, not a
+	// 64-byte BIP-340 signature (r below the field prime, s below the curve
+	// order), alone or followed by SIGHASH_ALL (0x01). The script engine
 	// would refuse it, or BIP-322 forbids it.
 	ErrSignatureNotStrict = errors.New("signature is not a strict DER, low-S, SIGHASH_ALL signature")
 

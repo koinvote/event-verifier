@@ -391,3 +391,52 @@ func TestSyncScriptRefusesDirtyBackend(t *testing.T) {
 		})
 	}
 }
+
+// backendCheckoutEnv names a checkout of the Koinvote backend for
+// TestSyncScriptCheckAgainstBackend.
+const backendCheckoutEnv = "REPLY_VERIFIER_BACKEND"
+
+// Taproot multisig spec §5.3 V-1, spec §7 A-1: --check against a checkout of
+// the backend commit BACKEND_COMMIT records finds no difference, says so
+// without a note about another commit, and writes nothing. It needs that
+// checkout, so it runs only when given one:
+//
+//	REPLY_VERIFIER_BACKEND=<backend checkout> go test -run TestSyncScriptCheckAgainstBackend .
+func TestSyncScriptCheckAgainstBackend(t *testing.T) {
+	backend := os.Getenv(backendCheckoutEnv)
+	if backend == "" {
+		t.Skipf("set %s to a backend checkout to compare the copies with it", backendCheckoutEnv)
+	}
+	if os.Getenv(syncNestedEnv) == "1" {
+		t.Skip("running inside a sync script run")
+	}
+	tool, err := filepath.Abs(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(tool, "BACKEND_COMMIT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded, _, _ := strings.Cut(string(b), "\n")
+	head, err := exec.Command("git", "-C", backend, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatalf("git rev-parse HEAD in %s: %v", backend, err)
+	}
+	if got := strings.TrimSpace(string(head)); got != recorded {
+		t.Fatalf("%s is at %s; BACKEND_COMMIT records %s. Check out that commit (git worktree add --detach <path> %.12s)", backend, got, recorded, recorded)
+	}
+
+	f := syncFixture{backend: backend, tool: tool}
+	before := treeHash(t, tool)
+	out, code := f.runScript(t, "--check", backend)
+	if code != 0 {
+		t.Errorf("--check exited %d\n%s", code, out)
+	}
+	if !strings.Contains(out, "No differences") || strings.Contains(out, "Note:") {
+		t.Errorf("--check output:\n%s", out)
+	}
+	if treeHash(t, tool) != before {
+		t.Error("--check changed the tool's files")
+	}
+}

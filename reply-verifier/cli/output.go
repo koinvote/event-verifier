@@ -203,15 +203,15 @@ func signatureLines(r check.SignatureResult) []string {
 	case check.ClassMultisigTimeLock:
 		lines = []string{"Signature: NOT valid. It sets a time lock (nLockTime or nSequence); Koinvote does not accept time locks."}
 	case check.ClassMultisigUnsupported:
-		lines = []string{`Signature: NOT valid. A "ful" signature is accepted only from a multisig address: bc1q... with 62 characters, or 3...`}
+		lines = []string{`Signature: NOT valid. A "ful" signature is accepted only from a multisig address: bc1q... with 62 characters, bc1p..., or 3...`}
 	case check.ClassMultisigAddress:
 		lines = []string{"Signature: NOT valid. The multisig script inside it does not belong to this address."}
 	case check.ClassMultisigTemplate:
-		lines = []string{"Signature: NOT valid. The script inside it is not a standard m-of-n multisig (1 <= m <= n <= 15, compressed keys, no repeats)."}
+		lines = []string{"Signature: NOT valid. The script inside it is not a standard m-of-n multisig (1 <= m <= n <= 15, compressed keys, or x-only keys for bc1p, no repeats)."}
 	case check.ClassMultisigNotEnough:
 		lines = []string{fmt.Sprintf("Signature: NOT valid. It does not contain the %d signatures this %d-of-%d multisig requires.", r.M, r.M, r.N)}
 	case check.ClassMultisigNotStrict:
-		lines = []string{"Signature: NOT valid. A signature inside it is not in the strict form Koinvote accepts (strict DER, low S, SIGHASH_ALL)."}
+		lines = []string{"Signature: NOT valid. A signature inside it is not in the strict form Koinvote accepts (strict DER, low S, SIGHASH_ALL; for bc1p, 64 bytes, or 65 ending in SIGHASH_ALL)."}
 	case check.ClassMultisigInvalid:
 		lines = []string{"Signature: NOT valid. It was not made over this plaintext for this address (it may belong to another reply)."}
 	case check.ClassMultisigMalformed:
