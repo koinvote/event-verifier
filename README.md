@@ -2,6 +2,11 @@
 
 Version: 6.0.0
 
+This repository holds two tools, each built and run on its own:
+
+- **verify-event** (this page) checks a payout report against the official payout calculation.
+- **verify-reply** ([`reply-verifier/`](reply-verifier/README.md)) checks a reply's Bitcoin signature, its answer and its receipt, offline.
+
 This tool verifies that a payout report CSV matches the official payout calculation.
 It recomputes the allocation from the report's own inputs and compares every
 paid address, amount and fee against what the report claims. For a current

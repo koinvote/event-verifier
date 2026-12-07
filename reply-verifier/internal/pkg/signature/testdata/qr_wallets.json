@@ -1,0 +1,114 @@
+{
+ "_comment": "Signatures made by hardware-wallet simulators over a Koinvote reply plaintext, for the QR (camera wallet) sign flow. Seed: BIP-39 test mnemonic 'abandon' x11 + 'about'. Each was requested with the QR text 'signmessage <path> ascii:<message>' and read back from the wallet's signature QR. krux-*: Krux simulator (github.com/selfcustody/krux simulator/, commit 28d14c2), signed 2026-11-30. coldcard-*: Coldcard firmware (github.com/Coldcard/firmware, commit fab5f64) Q simulator run headless; signed through the firmware's own parse_msg_sign_request / validate_text_for_signing / sign_message_digest, mainnet, simulator seed (xfp 0F056943), 2026-11-30.",
+ "signatures": [
+  {
+   "id": "krux-44-0-0",
+   "wallet": "krux-simulator",
+   "path": "m/44h/0h/0h/0/0",
+   "type": "p2pkh",
+   "address": "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "IAiqDIDuaHTF4UjD6W3WwkAT1z6qCrZs9TU0DoS45DD9C/iaJDiNAKsDShhpyHU9n//VEa9zcuLF9KVUwAI5qq8="
+  },
+  {
+   "id": "krux-49-0-0",
+   "wallet": "krux-simulator",
+   "path": "m/49h/0h/0h/0/0",
+   "type": "p2sh-p2wpkh",
+   "address": "37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "IKgNuip4phA/3YFlDZzrwedE0TKFyav8wLe9jfIL8+uzLw9duI7M02CogSlMnGO8uUWV7pnNBtLAKnSwv/bRXU4="
+  },
+  {
+   "id": "krux-84-0-0",
+   "wallet": "krux-simulator",
+   "path": "m/84h/0h/0h/0/0",
+   "type": "p2wpkh",
+   "address": "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "IFhI85/P7gMocBD+m0c4sNzrvPHIQuPVA891cliFqFl5EWx5MzYpcSdWAJIum1nJqRBmzSWy4Myr/J8YOx2K+R8="
+  },
+  {
+   "id": "krux-84-0-5",
+   "wallet": "krux-simulator",
+   "path": "m/84h/0h/0h/0/5",
+   "type": "p2wpkh",
+   "address": "bc1qnpzzqjzet8gd5gl8l6gzhuc4s9xv0djt0rlu7a",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "IN5x+1cc9Qzq/rNE0OzJ0ACe2KwPdXu6c9DcPO3Ih06ZX0Jk09G3iMEEVHtXqteA9RoVZPOwJQ6vnFtp2xYqavg="
+  },
+  {
+   "id": "krux-84-1-3",
+   "wallet": "krux-simulator",
+   "path": "m/84h/0h/0h/1/3",
+   "type": "p2wpkh",
+   "address": "bc1qv6vaedpeke2lxr3q0wek8dd7nzhut9w0eqkz9z",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "IPKLiwQEXd3v3jywGn3cTZRzN/Qe6Mc6FIvdRbLfjFxcA3d2ytX3Gy1raZMHfpwDyH6cm748jOXZPluyabSOVxc="
+  },
+  {
+   "id": "krux-86-0-0",
+   "wallet": "krux-simulator",
+   "path": "m/86h/0h/0h/0/0",
+   "type": "p2tr",
+   "address": "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "HxO+ZPiXRMZppsslhRWWbPgx3EokSDfQgJaMUAILMs7iSk9BQptz5z0OYOax20+pTCbFmS6paehbxaOaGN2ifao="
+  },
+  {
+   "id": "coldcard-84-0-0",
+   "wallet": "coldcard-q-simulator",
+   "path": "m/84h/0h/0h/0/0",
+   "type": "p2wpkh",
+   "address": "bc1qcftdkqgllwwncn9qr8p9qkul6plr7ce6psrcjq",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "KNTLrsrrvfpufa8Z9/IARybIHTtl0pcPuVFpZ+DNWFYFCCzeB7Myp0yIiIr9blA678be5LM9VHYPvPthEaJdEKQ="
+  },
+  {
+   "id": "coldcard-84-0-5",
+   "wallet": "coldcard-q-simulator",
+   "path": "m/84h/0h/0h/0/5",
+   "type": "p2wpkh",
+   "address": "bc1qpmdda05q9jth2dugj5rtt5tznfg7uymyjuq479",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "KE8Vj11jRdFzIUvAHa/UyFbnCXrgE/WxSEaprITL0i6VWJvMDXGJtIGkL1+EdtbWh6CyxOzVWa7QqSt2rAIvU1I="
+  },
+  {
+   "id": "coldcard-84-1-3",
+   "wallet": "coldcard-q-simulator",
+   "path": "m/84h/0h/0h/1/3",
+   "type": "p2wpkh",
+   "address": "bc1q8r0dd7n8853rj6p28v7dzkwrzxyqtkx60k7n36",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "J1sNKmPTwMaQNbt4tJ5azHTO1hhNv5qWxNggyZBjNpELLFT3OYrUkFgSygiQbjo3wRETHwcai2d0o8dugl0MuHc="
+  },
+  {
+   "id": "coldcard-49-0-0",
+   "wallet": "coldcard-q-simulator",
+   "path": "m/49h/0h/0h/0/0",
+   "type": "p2sh-p2wpkh",
+   "address": "36q7XpzinU7hM7eDaF37fBKV4sz73MPsfq",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "JFXnwFTVfXFdl8uE5vnU0JGn5e+2Hp1YlHO4dO4O/le/A1GttbhQcuqUhV9iMUF/J1BMsfZZOWOIV57nuoGIwLA="
+  },
+  {
+   "id": "coldcard-44-0-0",
+   "wallet": "coldcard-q-simulator",
+   "path": "m/44h/0h/0h/0/0",
+   "type": "p2pkh",
+   "address": "1QKXcf85faw5qgz83c17CWDwsTTHQedHnr",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "Hw//m/PlQmTL6pv2MLve4cw2Mge0HvrA+iPx3vY57/IabRHuzDj8tXOsU+vaQmAScynWVVXfJOFdEvMuw/2WBPA="
+  },
+  {
+   "id": "coldcard-86-0-0-as-bc1p",
+   "wallet": "coldcard-q-simulator",
+   "path": "m/86h/0h/0h/0/0",
+   "type": "p2tr",
+   "address": "bc1p3pvqd0809p24xpm45twwmjmah5na3rw9p048a773pmttpmdteqqqujz8et",
+   "message": "koinvote.com | type:single | SHA256(9f2c6a1b0e7d4c3a5b8f1e2d3c4b5a69788766554433221100ffeeddccbbaa99) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1764508800 | a1b2c3d4e5",
+   "signature": "IBRlOjP7A3FTFdAD5txFuE68z7gKupbgFRJ+vOfzOhYESa2Ra/OS99LISs7ZDTYCvvrTLwhfEB0+5YEceFQVdJA=",
+   "note": "Coldcard has no taproot message signing: for an 86h path it signs with that key and shows the P2PKH address 16E7y7ENwY4PEytpooMS7tNZuSufXyjRk1. The signature still proves the bc1p address of the same key."
+  }
+ ]
+}
