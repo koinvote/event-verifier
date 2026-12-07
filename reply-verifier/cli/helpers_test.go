@@ -37,6 +37,7 @@ import (
 
 const (
 	goldenPath    = "../internal/pkg/multisig/testdata/frontend_golden_v1.json"
+	goldenTrPath  = "../internal/pkg/multisig/testdata/frontend_golden_taproot_v1.json"
 	basicPath     = "../internal/pkg/multisig/testdata/bip322-basic-test-vectors.json"
 	generatedPath = "../internal/pkg/multisig/testdata/bip322-generated-test-vectors.json"
 	trezorPath    = "../internal/pkg/multisig/testdata/trezor-emulator-6a00.json"
@@ -62,7 +63,7 @@ const (
 	ssLong         = "Signature: NOT valid. It is longer than any signature Koinvote accepts.\n"
 	msTrezor       = "Signature: NOT valid. It was made over the non-standard form that Trezor signs (OP_RETURN OP_0); Koinvote does not accept it.\n"
 	msTimeLock     = "Signature: NOT valid. It sets a time lock (nLockTime or nSequence); Koinvote does not accept time locks.\n"
-	msType         = "Signature: NOT valid. A \"ful\" signature is accepted only from a multisig address: bc1q... with 62 characters, or 3...\n"
+	msType         = "Signature: NOT valid. A \"ful\" signature is accepted only from a multisig address: bc1q... with 62 characters, bc1p..., or 3...\n"
 	msAddr         = "Signature: NOT valid. The multisig script inside it does not belong to this address.\n"
 	msTemplate     = "Signature: NOT valid. The script inside it is not a standard m-of-n multisig (1 <= m <= n <= 15, compressed keys, no repeats).\n"
 	msStrict       = "Signature: NOT valid. A signature inside it is not in the strict form Koinvote accepts (strict DER, low S, SIGHASH_ALL).\n"
@@ -272,6 +273,64 @@ func golden(t *testing.T, id string) goldenRequest {
 	}
 	t.Fatalf("golden has no request %q", id)
 	return goldenRequest{}
+}
+
+// --- frontend_golden_taproot_v1.json (bc1p multisig, backend d9b0271 on) -------------
+
+type goldenTaprootRequest struct {
+	ID         string `json:"id"`
+	Wallet     string `json:"wallet"`
+	Address    string `json:"address"`
+	Kind       string `json:"kind"`
+	Answer     string `json:"answer"`
+	AnswerHash string `json:"answer_hash"`
+	Plaintext  string `json:"plaintext"`
+	Full       string `json:"full"`     // m 64-byte signatures (SIGHASH_DEFAULT)
+	FullAll    string `json:"full_all"` // m 65-byte signatures (SIGHASH_ALL)
+}
+
+type goldenTaprootWallet struct {
+	ID        string            `json:"id"`
+	Threshold int               `json:"threshold"`
+	Keys      []json.RawMessage `json:"keys"`
+}
+
+type goldenTaprootFile struct {
+	Wallets  []goldenTaprootWallet  `json:"wallets"`
+	Requests []goldenTaprootRequest `json:"requests"`
+}
+
+func loadGoldenTaproot(t *testing.T) goldenTaprootFile {
+	t.Helper()
+	var g goldenTaprootFile
+	readJSON(t, goldenTrPath, &g)
+	if len(g.Requests) < 17 {
+		t.Fatalf("taproot golden has %d requests; the taproot multisig spec §3.10.4 counts 17", len(g.Requests))
+	}
+	return g
+}
+
+func (g goldenTaprootFile) request(t *testing.T, id string) goldenTaprootRequest {
+	t.Helper()
+	for _, r := range g.Requests {
+		if r.ID == id {
+			return r
+		}
+	}
+	t.Fatalf("taproot golden has no request %q", id)
+	return goldenTaprootRequest{}
+}
+
+// shape returns M and N of a request's wallet.
+func (g goldenTaprootFile) shape(t *testing.T, r goldenTaprootRequest) (m, n int) {
+	t.Helper()
+	for _, w := range g.Wallets {
+		if w.ID == r.Wallet {
+			return w.Threshold, len(w.Keys)
+		}
+	}
+	t.Fatalf("taproot golden has no wallet %q", r.Wallet)
+	return 0, 0
 }
 
 type qrSignature struct {

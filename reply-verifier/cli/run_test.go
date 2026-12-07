@@ -101,7 +101,10 @@ func TestRunEverySignatureLine(t *testing.T) {
 		expect(t, "official 2-of-2", run(t, nil, lines(v.Address, v.Message, v.Signatures[0], "")), v1+msTimeLock+detail(err)+anSkip+nFmt, 1)
 	})
 	t.Run("S-MS-TYPE", func(t *testing.T) {
-		for _, a := range []string{k84.Address, k86.Address, k44.Address} {
+		// A bc1p address is a multisig address from backend d9b0271 on
+		// (TestRunTaprootAddressNoLongerUnsupported); P2WPKH and P2PKH are
+		// not.
+		for _, a := range []string{k84.Address, k44.Address} {
 			_, err := fullErr(t, a, r.Plaintext, r.Full, multisig.ErrUnsupportedScriptType)
 			expect(t, "full signature, address "+a, run(t, nil, lines(a, r.Plaintext, r.Full, "")), v1+msType+detail(err)+anSkip, 1)
 		}
@@ -520,11 +523,13 @@ func TestRunAnswerFile(t *testing.T) {
 }
 
 // Spec §7 C-47, §5.4: the example inputs pass, and are what §5.4 says.
+// Taproot multisig spec §3.11 and §5.3 V-5 add examples/multisig-tr-2of3.txt.
 func TestRunExamples(t *testing.T) {
 	r23 := golden(t, "r-wsh-v0-single")
 	r15 := golden(t, "r-sh-15of15-v2-single")
 	k := qrSig(t, "krux-44-0-0")
-	for _, c := range []struct {
+	tr := loadGoldenTaproot(t).request(t, "r-tr-2of3-nums-v0-single")
+	examples := []struct {
 		file    string
 		want    []string
 		answers []string // accepted fourth lines
@@ -536,7 +541,16 @@ func TestRunExamples(t *testing.T) {
 		// which answer the 15-of-15 example carries; its own (Yes) or none.
 		{"multisig-15of15.txt", []string{r15.Address, r15.Plaintext, r15.Full}, []string{"Yes", ""}, []string{v0 + msOK(15, 15, 15) + anOK(r15.AnswerHash), v0 + msOK(15, 15, 15) + anSkip}},
 		{"single-bip137.txt", []string{k.Address, k.Message, k.Signature}, []string{""}, []string{v0 + ssOK("BIP-137") + anSkip}},
-	} {
+		// SPEC-AMBIGUITY: the taproot multisig spec §3.11 names the golden
+		// request r-tr-2of3-nums-v0-single only. Like multisig-2of3.txt,
+		// the bc1p 2-of-3 that §5.4 pairs it with, the file carries the
+		// request's "full" (64-byte signatures, the form Ledger makes) and
+		// its answer, Yes.
+		{"multisig-tr-2of3.txt", []string{tr.Address, tr.Plaintext, tr.Full}, []string{"Yes"}, []string{v0 + msOK(2, 3, 2) + anOK(tr.AnswerHash)}},
+	}
+	checked := map[string]bool{}
+	for _, c := range examples {
+		checked[c.file] = true
 		b, err := os.ReadFile(filepath.Join(examplesDir, c.file))
 		if err != nil {
 			t.Errorf("%v", err)
@@ -563,6 +577,16 @@ func TestRunExamples(t *testing.T) {
 			continue
 		}
 		expect(t, c.file, run(t, nil, string(b)), c.stdout[which], 0)
+	}
+	// Every example a user is told to try is one of the above.
+	entries, err := os.ReadDir(examplesDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if !checked[e.Name()] {
+			t.Errorf("examples/%s is not checked by this test", e.Name())
+		}
 	}
 	if bytes.Contains([]byte(r15.Full), []byte("\n")) || len(r15.Full) < 2200 {
 		t.Fatalf("15-of-15 golden full is %d characters", len(r15.Full))
