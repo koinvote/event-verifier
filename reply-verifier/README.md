@@ -36,16 +36,17 @@ into the questions has not been tested in a Windows console.
 
 ## Try it first
 
-Three sample replies are included. Each file holds the four answers, one per
+Four sample replies are included. Each file holds the four answers, one per
 line:
 
 ```
 ./verify-reply < examples/multisig-2of3.txt     # a 2-of-3 multisig reply (P2WSH)
+./verify-reply < examples/multisig-tr-2of3.txt  # a 2-of-3 multisig reply (P2TR, multi_a)
 ./verify-reply < examples/multisig-15of15.txt   # a 15-of-15 multisig reply, the longest signature
 ./verify-reply < examples/single-bip137.txt     # a single-signature reply (P2PKH, BIP-137)
 ```
 
-All three must print `Verification passed.` If any does not, the build is
+All four must print `Verification passed.` If any does not, the build is
 wrong: stop and report it, rather than concluding anything about a reply.
 
 The keys behind these samples are public test keys and their addresses hold
@@ -146,12 +147,13 @@ The same as the Koinvote backend, on Bitcoin mainnet:
 | `1…` (P2PKH) | BIP-137 |
 | `3…` (P2SH-P2WPKH) | BIP-137 |
 | `bc1q…`, 42 characters (P2WPKH) | BIP-137, or BIP-322 simple |
-| `bc1p…` (P2TR) | BIP-137, or BIP-322 simple made of a single key-path Schnorr signature (a script-path spend is refused) |
+| `bc1p…` (P2TR) | BIP-137, or BIP-322 simple made of a single key-path Schnorr signature (a script-path spend is refused; for multisig, see below) |
 | `bc1q…`, 62 characters (P2WSH), or `3…` (P2SH-P2WSH, P2SH): an m-of-n multisig | BIP-322 full, starting with `ful`: a standard `OP_CHECKMULTISIG` script with 1 <= m <= n <= 15 and compressed keys, signed by exactly m of the keys |
+| `bc1p…` (P2TR): an m-of-n multisig, from 1.1.0 | BIP-322 full, starting with `ful`: a script-path spend of a single leaf (leaf version `0xc0`) holding a `multi_a` script with 1 <= m <= n <= 15 and x-only keys, signed by exactly m of the keys; each signature 64 bytes, or 65 ending in SIGHASH_ALL |
 
 A multisig signature is also refused when it is made over the non-standard
 form Trezor signs (an `OP_RETURN OP_0` output), and when it sets a time lock
-(nLockTime or nSequence). Multisig `bc1p…` addresses are not accepted yet.
+(nLockTime or nSequence).
 
 The address must be written exactly as the reply card shows it: a `bc1`
 address in lowercase.
@@ -217,6 +219,8 @@ call, and what their results mean), `cli` (questions, files and output) and
   backend records, writes `BACKEND_COMMIT`, and builds and tests this module.
   Then raise the version (below) in `main.go` (`toolVersion`) and on this
   README's `Version:` line.
+  Each sync also adds a row to `releases` in `main_test.go`, which the tests
+  check.
 - **Check** before every release, and paste the output into the pull request:
   `scripts/sync-from-backend.sh --check <backend checkout>`. It writes nothing.
 - **The drift alarm**: `internal/pkg/multisig/reply_verifier_manifest_test.go`
@@ -230,5 +234,6 @@ call, and what their results mean), `cli` (questions, files and output) and
   without changing `BACKEND_COMMIT` is wrong.
 - **Versions**: PATCH for wording, documents and input handling that do not
   change any result; MINOR when the tool starts accepting something it
-  refused (for example bc1p multisig); MAJOR when it stops accepting something
-  it accepted, or the receipt format changes. Every sync raises the version.
+  refused (for example bc1p multisig, 1.1.0); MAJOR when it stops accepting
+  something it accepted, or the receipt format changes. Every sync raises the
+  version.
