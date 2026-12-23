@@ -1,0 +1,4 @@
+bc1qg2xseq4cgkud66l8ep9jzgn5k9mpzlasxcnck4
+koinvote.com | type:reply | answer:SHA256(5a18fc8db8f2b30029990f7912284322d1b598759820b30ed88a963919bb75d6) | event_id:01JRVEXAMPLEV2SINGLE000001 | ts:1766448000 | nonce:5f3c9a7e21
+KGQKW2vT5qtafolzTg3weEKIjIDwrO030ZavqGYP1lZ9bHfdYekctTWTMM5/vHkStBHjC9V0vhuKmZIV7BQH/90=
+{"v":"koinvote-answer-v2","title":"Is this the sample reply of the second format?","description":"A sample for reply-verifier, signed with a public test key.","type":"single","options":["Yes","No"],"answer":"Yes"}

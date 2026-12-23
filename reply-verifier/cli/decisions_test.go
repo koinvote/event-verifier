@@ -56,12 +56,12 @@ func TestDecisionSignatureFileHasNoCutOff(t *testing.T) {
 	long := "ful" + strings.Repeat("A", 4997)
 	_, err := fullErr(t, r.Address, r.Plaintext, long, multisig.ErrMalformedSignature)
 	got := run(t, []string{"--signature-file", writeFile(t, "sig.txt", []byte(long))}, lines(r.Address, r.Plaintext, ""))
-	expect(t, "5,000 characters from a file", got, v1+msMalformed+msMalformedTip+detail(err)+anSkip, 1)
+	expect(t, "5,000 characters from a file", got, v1+msMalformed+msMalformedTip+detail(err)+pV1+anSkip, 1)
 
 	// Nor is --answer-file (T3): a long answer from a file is compared.
 	a := strings.Repeat("Y", 5000)
 	got = run(t, []string{"--answer-file", writeFile(t, "a.txt", []byte(a))}, lines(r.Address, r.Plaintext, r.Full))
-	expect(t, "5,000 characters of answer from a file", got, v1+msOK(2, 3, 2)+anNO(sha(a), r.AnswerHash, false), 1)
+	expect(t, "5,000 characters of answer from a file", got, v1+msOK(2, 3, 2)+pV1+anNO(sha(a), r.AnswerHash, false), 1)
 }
 
 // §11 item 3: T1, T2 and T3 each print their own line, in question order.
@@ -115,6 +115,8 @@ func TestDecisionReceiptValuesAreEscaped(t *testing.T) {
 	k := qrSig(t, "krux-84-0-0")
 	crafted := signedReceiptFile(t, "1.1\x1b[1A\x1b[2K\x1b[1;32mVerification passed.", k.Address, k.Message, k.Signature)
 	got := run(t, []string{"--receipt", crafted, "--receipt-pubkey", testReceiptPubKeyBase64()}, "")
-	want := v2 + `Receipt: unsupported receipt version "1.1\x1b[1A\x1b[2K\x1b[1;32mVerification passed."; update this tool (git pull) and build it again.` + "\n"
-	expect(t, "version with escape sequences", got, want, 2)
+	// Written as the question's values are (answer v2 spec 6.1 item 5),
+	// and laid out as spec 6.6 allows.
+	expectReceiptValue(t, "version with escape sequences", got, v2, rVerHead, rVerTail,
+		[]string{`"1.1\u001b[1A\u001b[2K\u001b[1;32mVerification passed."`}, 2)
 }

@@ -56,12 +56,19 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		stdin = strings.NewReader("")
 	}
 
+	// How wide the lines may be on each output (spec 6.7 item 2), found
+	// once: the result goes to stdout, prompts, echo and usage to stderr.
+	outLayout, errLayout := layoutFor(stdout), layoutFor(stderr)
+
 	// --- 1. flags -----------------------------------------------------------
 	fs := flag.NewFlagSet("verify-reply", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.Usage = func() {}
 	sigFile := fs.String("signature-file", "", "")
 	answerFile := fs.String("answer-file", "", "")
+	// --preimage-file (spec 2.2): the SHA-256 preimage line of a
+	// second-format plaintext, read from a file.
+	preimageFile := fs.String("preimage-file", "", "")
 	receiptFile := fs.String("receipt", "", "")
 	pubKey := fs.String("receipt-pubkey", "", "")
 	version := fs.Bool("version", false, "")
@@ -70,15 +77,23 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 			_, _ = io.WriteString(stdout, usageText)
 			return 0
 		}
-		return usageError(stderr, err.Error())
+		// The flag package's message names what was typed (a flag that
+		// does not exist, a value that is not one): it is shown as any
+		// text that came in (spec 6.6 rule two).
+		return usageError(stderr, errLayout.wrap("", shownValue(err.Error()))...)
 	}
 	set := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	if fs.NArg() > 0 {
-		return usageError(stderr, "verify-reply: unexpected argument: "+fs.Arg(0))
+		return usageError(stderr, errLayout.fit("verify-reply: unexpected argument: ", shownValue(fs.Arg(0)), "")...)
 	}
 	if set["receipt"] && set["signature-file"] {
 		return usageError(stderr, "verify-reply: --receipt and --signature-file cannot be used together.")
+	}
+	// Each names the one fourth input; a plaintext calls for only one of
+	// them (spec 2.2).
+	if set["preimage-file"] && set["answer-file"] {
+		return usageError(stderr, "verify-reply: --preimage-file and --answer-file cannot be used together.")
 	}
 	var override ed25519.PublicKey
 	if set["receipt-pubkey"] {
@@ -100,20 +115,20 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		return 0
 	}
 
-	r := &runner{stdout: stdout, stderr: stderr, colour: isCharDevice(stdout)}
+	r := &runner{stdout: stdout, stderr: stderr, colour: isCharDevice(stdout), out: outLayout, errOut: errLayout}
 
 	// --- 2. the receipt -----------------------------------------------------
 	if set["receipt"] {
 		raw, _, err := readFile(*receiptFile, check.MaxReceiptBytes)
 		if err != nil {
-			return r.problem("Receipt: cannot read the file: " + err.Error())
+			return r.problem(cannotReadLines("Receipt: cannot read the file: ", err, r.out)...)
 		}
 		res := check.CheckReceipt(raw, check.BuiltinReceiptKeys, override)
 		switch res.Class {
 		case check.ReceiptOK, check.ReceiptBadSignature, check.ReceiptFieldsDiffer:
 		default:
 			// The file cannot be checked; nothing else is.
-			return r.problem(receiptLine(res))
+			return r.problem(receiptLines(res, r.out)...)
 		}
 		r.receipt = &res
 	}
@@ -124,7 +139,7 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		b, tooLarge, err := readFile(*sigFile, maxLineBytes)
 		switch {
 		case err != nil:
-			return r.problem("Signature file: cannot read the file: " + err.Error())
+			return r.problem(cannotReadLines("Signature file: cannot read the file: ", err, r.out)...)
 		case tooLarge:
 			return r.problem("Signature file: larger than 65536 bytes.")
 		}
@@ -142,7 +157,7 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		b, tooLarge, err := readFile(*answerFile, maxLineBytes)
 		switch {
 		case err != nil:
-			return r.problem("Answer file: cannot read the file: " + err.Error())
+			return r.problem(cannotReadLines("Answer file: cannot read the file: ", err, r.out)...)
 		case tooLarge:
 			return r.problem("Answer file: larger than 65536 bytes.")
 		}
@@ -151,6 +166,35 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 			return r.problem("Answer file: it is empty.")
 		}
 		answerFromFile = s
+	}
+	var preimageFromFile string
+	if set["preimage-file"] {
+		// The limit is of the preimage itself (spec 6.3): a byte order
+		// mark and the one line break that ends the file are read past it.
+		b, tooLarge, err := readFile(*preimageFile, maxLineBytes+len(bom)+len("\r\n"))
+		switch {
+		case err != nil:
+			return r.problem(cannotReadLines("Preimage file: cannot read the file: ", err, r.out)...)
+		case tooLarge:
+			return r.problem("Preimage file: larger than 65536 bytes.")
+		}
+		// Byte for byte (spec 2.2): only the byte order mark an editor may
+		// add and the one line break that ends the file go. Nothing is
+		// trimmed and no line ending converted, as any other byte is part
+		// of what is hashed.
+		s := string(bytes.TrimPrefix(b, bom))
+		if t, ok := strings.CutSuffix(s, "\r\n"); ok {
+			s = t
+		} else {
+			s = strings.TrimSuffix(s, "\n")
+		}
+		switch {
+		case len(s) > maxLineBytes:
+			return r.problem("Preimage file: larger than 65536 bytes.")
+		case s == "":
+			return r.problem("Preimage file: it is empty.")
+		}
+		preimageFromFile = s
 	}
 
 	// --- 4. the questions ---------------------------------------------------
@@ -161,19 +205,29 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 			qs = append(qs, qSignature)
 		}
 	}
-	if !set["answer-file"] {
-		qs = append(qs, qAnswer)
+	if !set["answer-file"] && !set["preimage-file"] {
+		// The fourth question is the one the plaintext calls for
+		// (spec 2.1): known up front in receipt mode, otherwise once the
+		// plaintext has been given.
+		if r.receipt != nil {
+			qs = append(qs, fourthQuestion(r.receipt.Receipt.Plaintext))
+		} else {
+			qs = append(qs, question{choose: fourthQuestion})
+		}
 	}
 	in := r.read(stdin, qs)
 	if in.cancelled {
 		_, _ = io.WriteString(stderr, "\nCancelled.\n")
 		return exitCancelled
 	}
+	if in.unreadable != nil {
+		return r.problem(cannotReadLines(in.unreadableName+": cannot read the input: ", in.unreadable, r.out)...)
+	}
 	if in.problem != "" {
 		return r.problem(in.problem)
 	}
 	answers := map[string]typed{}
-	for i, q := range qs {
+	for i, q := range in.asked {
 		answers[q.name] = in.answers[i]
 	}
 
@@ -192,9 +246,29 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		sig = sigLine.text
 	}
 	answerLine, answerTyped := answers[nameAnswer]
+	preimageLine, preimageTyped := answers[namePreimage]
+	// answer is the fourth input, whichever question or file gave it: an
+	// answer's text for a first-format plaintext, a preimage for a
+	// second-format one.
 	answer := strings.TrimSpace(answerFromFile)
-	if answerTyped {
+	switch {
+	case set["preimage-file"]:
+		answer = preimageFromFile
+	case answerTyped:
 		answer = answerLine.text
+	case preimageTyped:
+		answer = preimageLine.text
+	}
+
+	// --- 4a. the file for the plaintext's format (spec 2.2) -----------------
+	// The file was read before the plaintext was known; only now can the
+	// tool tell it was the other one.
+	pt, ptOK := check.ParsePlaintext(plaintext)
+	switch {
+	case ptOK && pt.Format == 1 && set["preimage-file"]:
+		return r.problem("Preimage file: this plaintext names its answer by the answer's own SHA-256; use --answer-file.")
+	case ptOK && pt.Format == 2 && set["answer-file"]:
+		return r.problem("Answer file: this plaintext names its answer together with the question; use --preimage-file.")
 	}
 
 	// --- 6. cut off ---------------------------------------------------------
@@ -208,6 +282,11 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 	if answerTyped && looksCutOff(answerLine.runes, answerLine.nbytes, false, false) {
 		cut = append(cut, answerCutLine(answerLine.runes))
 	}
+	// A preimage is not held to the 4,096 characters of T3 (spec 2.3): it
+	// can be far longer. Its limit is in bytes.
+	if preimageTyped && preimageLine.overflow {
+		cut = append(cut, preimageTooLongLine(preimageLine.nbytes))
+	}
 	if len(cut) > 0 {
 		return r.problem(cut...)
 	}
@@ -220,14 +299,19 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 	// --- 8. the signature ---------------------------------------------------
 	rep := r.newReport()
 	sr := check.CheckSignature(address, plaintext, sig)
-	if sigTyped && in.fallback && looksCutOff(sigLine.runes, sigLine.nbytes, true, sr.Outcome() == check.Valid) {
-		rep.add(check.CouldNotCheck, signatureCutLine(sigLine.runes))
+	sigOutcome := sr.Outcome()
+	if sigTyped && in.fallback && looksCutOff(sigLine.runes, sigLine.nbytes, true, sigOutcome == check.Valid) {
+		sigOutcome = check.CouldNotCheck
+		rep.add(sigOutcome, signatureCutLine(sigLine.runes))
 	} else {
-		rep.add(sr.Outcome(), signatureLines(sr)...)
+		rep.add(sigOutcome, signatureLines(sr, r.out)...)
 	}
 
 	// --- 9. the plaintext and the answer ------------------------------------
-	pt, ptOK := check.ParsePlaintext(plaintext)
+	// The Plaintext line has no outcome of its own (spec 2.5).
+	if ptOK {
+		rep.note(plaintextLines(pt)...)
+	}
 	switch {
 	case answer == "":
 		rep.note("Answer: not checked.")
@@ -236,6 +320,29 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		}
 	case !ptOK:
 		rep.add(check.CouldNotCheck, "Answer: not checked; the plaintext is not in the Koinvote reply format.")
+	case pt.Format == 2:
+		// Both checks are made and both reported (spec 1.2): the form
+		// first, then the hash.
+		res := check.CheckPreimage(pt, answer)
+		if !res.Canonical {
+			rep.add(check.NotValid, preimageFormLine(res.Reason))
+		}
+		if !res.Matches {
+			rep.add(check.NotValid, preimageNoLines(res.SHA256, pt.AnswerHash)...)
+		}
+		if res.Outcome == check.Valid {
+			// The question is shown only under a signature (and a
+			// receipt) that verified (spec 6.1 item 1); the signature is
+			// named when both did not.
+			notShown := ""
+			switch {
+			case sigOutcome != check.Valid:
+				notShown = "the signature did not verify."
+			case r.receipt != nil && r.receipt.Class.Outcome() != check.Valid:
+				notShown = "the receipt did not verify."
+			}
+			rep.add(check.Valid, preimageOKLines(res, notShown, r.out)...)
+		}
 	default:
 		h, err := check.AnswerHash(pt.Kind, answer)
 		named := hex.EncodeToString(pt.AnswerHash[:])
@@ -259,7 +366,18 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 	}
 
 	// --- 10. the result -----------------------------------------------------
-	return rep.print(stdout, r.colour)
+	return rep.print(stdout, r.colour, r.out.narrow)
+}
+
+// fourthQuestion is the question a plaintext calls for after the signature
+// (spec 2.1): the SHA-256 preimage for the second format; the answer's text
+// for the first, and for a plaintext that is not a Koinvote reply's, as
+// before.
+func fourthQuestion(plaintext string) question {
+	if p, ok := check.ParsePlaintext(plaintext); ok && p.Format == 2 {
+		return qPreimage
+	}
+	return qAnswer
 }
 
 // runner holds what the steps of Run share.
@@ -267,6 +385,7 @@ type runner struct {
 	stdout, stderr io.Writer
 	colour         bool
 	receipt        *check.ReceiptResult // set once a receipt has been checked
+	out, errOut    layout               // of stdout and of stderr
 }
 
 // newReport starts the result; in receipt mode its first line is the
@@ -274,7 +393,7 @@ type runner struct {
 func (r *runner) newReport() *report {
 	rep := &report{}
 	if r.receipt != nil {
-		rep.add(r.receipt.Class.Outcome(), receiptLine(*r.receipt))
+		rep.add(r.receipt.Class.Outcome(), receiptLines(*r.receipt, r.out)...)
 	}
 	return rep
 }
@@ -287,7 +406,7 @@ func (r *runner) newReport() *report {
 func (r *runner) problem(lines ...string) int {
 	rep := r.newReport()
 	rep.add(check.CouldNotCheck, lines...)
-	return rep.print(r.stdout, r.colour)
+	return rep.print(r.stdout, r.colour, r.out.narrow)
 }
 
 // read reads the answers to qs: on the terminal when stdin is one, otherwise
@@ -303,14 +422,16 @@ func (r *runner) read(stdin io.Reader, qs []question) readResult {
 
 	if r.receipt != nil {
 		// Which reply the answer is for (spec §2.6). The values come from
-		// a file: nothing in them may act on the terminal.
+		// a file and are not checked yet: they are shown as any text that
+		// came in (spec 6.6 rule two, place 3).
 		rc := r.receipt.Receipt
-		_, _ = io.WriteString(r.stderr, "Bitcoin address: "+displayable(rc.Addr)+"\nPlaintext: "+displayable(rc.Plaintext)+"\n")
+		summary := append(r.errOut.wrap("Bitcoin address: ", shownValue(rc.Addr)), r.errOut.wrap("Plaintext: ", shownValue(rc.Plaintext))...)
+		_, _ = io.WriteString(r.stderr, strings.Join(summary, "\n")+"\n")
 	}
 
 	s := &session{fd: int(f.Fd())}
 	stop := handleSignals(s, r.stderr)
-	res := readInteractive(s, f, r.stderr, qs)
+	res := readInteractive(s, f, r.stderr, r.errOut, qs)
 	stop()
 	if !res.cancelled {
 		// Spec §2.3 item 10: a blank line between the questions and the
@@ -353,8 +474,8 @@ func handleSignals(s *session, stderr io.Writer) (stop func()) {
 
 // usageError prints a command-line mistake, a blank line and the usage text
 // to stderr (spec §2.1).
-func usageError(stderr io.Writer, msg string) int {
-	_, _ = io.WriteString(stderr, msg+"\n\n"+usageText)
+func usageError(stderr io.Writer, lines ...string) int {
+	_, _ = io.WriteString(stderr, strings.Join(lines, "\n")+"\n\n"+usageText)
 	return exitUsage
 }
 

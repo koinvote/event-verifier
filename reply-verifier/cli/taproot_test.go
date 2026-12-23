@@ -37,7 +37,7 @@ func TestRunGoldenTaproot(t *testing.T) {
 				t.Errorf("%s: the vendored VerifyFull gives %+v, %v; want %d-of-%d with %d valid", name, res, err, m, n, m)
 			}
 			got := run(t, nil, lines(r.Address, r.Plaintext, f.full, r.Answer))
-			expect(t, name, got, v0+msOK(m, n, m)+anOK(r.AnswerHash), 0)
+			expect(t, name, got, v0+msOK(m, n, m)+pV1+anOK(r.AnswerHash), 0)
 		}
 	}
 }
@@ -108,14 +108,14 @@ func TestRunTaprootFailureLines(t *testing.T) {
 		if res.M != 2 || res.N != 3 {
 			t.Fatalf("FullResult %+v", res)
 		}
-		expect(t, "one slot emptied", run(t, nil, lines(r.Address, r.Plaintext, full, "Yes")), v1+msFew(2, 3)+detail(err)+anOK(r.AnswerHash), 1)
+		expect(t, "one slot emptied", run(t, nil, lines(r.Address, r.Plaintext, full, "Yes")), v1+msFew(2, 3)+detail(err)+pV1+anOK(r.AnswerHash), 1)
 	})
 	t.Run("S-MS-MALFORMED", func(t *testing.T) {
 		tx, w := taprootWitness(t, r.Full)
 		w[empty[0]] = append([]byte(nil), w[signed[0]]...)
 		full := withWitness(t, tx, w)
 		_, err := fullErr(t, r.Address, r.Plaintext, full, multisig.ErrMalformedSignature)
-		expect(t, "three signatures for a 2-of-3", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msMalformed+msMalformedTip+detail(err)+anSkip, 1)
+		expect(t, "three signatures for a 2-of-3", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msMalformed+msMalformedTip+detail(err)+pV1+anSkip, 1)
 	})
 	t.Run("S-MS-ADDR", func(t *testing.T) {
 		// The leaf and control block of another 2-of-3 bc1p wallet.
@@ -124,11 +124,11 @@ func TestRunTaprootFailureLines(t *testing.T) {
 		w[3], w[4] = other[3], other[4]
 		full := withWitness(t, tx, w)
 		_, err := fullErr(t, r.Address, r.Plaintext, full, multisig.ErrAddressMismatch)
-		expect(t, "another wallet's leaf", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msAddr+detail(err)+anSkip, 1)
+		expect(t, "another wallet's leaf", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msAddr+detail(err)+pV1+anSkip, 1)
 	})
 	t.Run("S-MS-INVALID", func(t *testing.T) {
 		_, err := fullErr(t, r.Address, open.Plaintext, r.Full, multisig.ErrSignatureInvalid)
-		expect(t, "another reply's plaintext", run(t, nil, lines(r.Address, open.Plaintext, r.Full, "")), v1+msInvalid+detail(err)+anSkip, 1)
+		expect(t, "another reply's plaintext", run(t, nil, lines(r.Address, open.Plaintext, r.Full, "")), v1+msInvalid+detail(err)+pV1+anSkip, 1)
 	})
 }
 
@@ -166,13 +166,13 @@ func TestRunMultisigTypeLineNamesTaproot(t *testing.T) {
 		{"bc1q full, P2WPKH address", k84.Address, wsh.Plaintext, wsh.Full},
 	} {
 		_, err := fullErr(t, c.address, c.plaintext, c.full, multisig.ErrUnsupportedScriptType)
-		expect(t, c.name, run(t, nil, lines(c.address, c.plaintext, c.full, "Yes")), v1+want+detail(err)+anOK(sha("Yes")), 1)
+		expect(t, c.name, run(t, nil, lines(c.address, c.plaintext, c.full, "Yes")), v1+want+detail(err)+pV1+anOK(sha("Yes")), 1)
 	}
 
 	for _, id := range []string{"krux-86-0-0", "coldcard-86-0-0-as-bc1p"} {
 		a := qrSig(t, id).Address
 		_, err := fullErr(t, a, wsh.Plaintext, wsh.Full, multisig.ErrSignatureInvalid)
-		expect(t, "bc1q full, bc1p address of "+id, run(t, nil, lines(a, wsh.Plaintext, wsh.Full, "")), v1+msInvalid+detail(err)+anSkip, 1)
+		expect(t, "bc1q full, bc1p address of "+id, run(t, nil, lines(a, wsh.Plaintext, wsh.Full, "")), v1+msInvalid+detail(err)+pV1+anSkip, 1)
 	}
 }
 
@@ -260,12 +260,12 @@ func TestRunTaprootSingleSignature(t *testing.T) {
 		if ok, err := signature.VerifyBitcoinSignature(mainnetConfig, addr, plaintext, sig); !ok || err != nil {
 			t.Fatalf("%s: the signature made here does not verify: %v", name, err)
 		}
-		expect(t, name, run(t, nil, lines(addr, plaintext, sig, "Yes")), v0+ssOK("BIP-322")+anOK(sha("Yes")), 0)
-		expect(t, name+", no answer", run(t, nil, lines(addr, plaintext, sig, "")), v0+ssOK("BIP-322")+anSkip, 0)
+		expect(t, name, run(t, nil, lines(addr, plaintext, sig, "Yes")), v0+ssOK("BIP-322")+pV1+anOK(sha("Yes")), 0)
+		expect(t, name+", no answer", run(t, nil, lines(addr, plaintext, sig, "")), v0+ssOK("BIP-322")+pV1+anSkip, 0)
 	}
 
 	for _, id := range []string{"krux-86-0-0", "coldcard-86-0-0-as-bc1p"} {
 		s := qrSig(t, id)
-		expect(t, id, run(t, nil, lines(s.Address, s.Message, s.Signature, "")), v0+ssOK("BIP-137")+anSkip, 0)
+		expect(t, id, run(t, nil, lines(s.Address, s.Message, s.Signature, "")), v0+ssOK("BIP-137")+pV1+anSkip, 0)
 	}
 }

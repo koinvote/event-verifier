@@ -38,7 +38,9 @@ func TestParsePlaintextFields(t *testing.T) {
 	if !ok {
 		t.Fatalf("%q not parsed", in)
 	}
-	want := check.Plaintext{Kind: "open", EventID: "01JEVENT", NonceTimestamp: "1765000000", RandomCode: "a1B2c3D4e5"}
+	// Format 1 since 1.2.0 (answer v2 spec 1.2: Plaintext has Format and
+	// Account).
+	want := check.Plaintext{Format: 1, Kind: "open", EventID: "01JEVENT", NonceTimestamp: "1765000000", RandomCode: "a1B2c3D4e5"}
 	b, _ := hex.DecodeString(h)
 	copy(want.AnswerHash[:], b)
 	if p != want {

@@ -1,10 +1,10 @@
 package multisig
 
-// The cross-language golden vectors for the frontend's multisig core
-// (specs/multisig-frontend-core.md §16). This test writes
-// testdata/frontend_golden_v1.json from fixed, public test seeds and checks
-// every entry against this package before it is written: the frontend copies
-// the file unchanged and must reproduce each value byte for byte.
+// The cross-language golden vectors for the frontend's multisig core. This
+// test writes testdata/frontend_golden_v1.json from fixed, public test seeds
+// and checks every entry against this package before it is written: the
+// frontend copies the file unchanged and must reproduce each value byte for
+// byte.
 //
 //   - go test ./internal/pkg/multisig -run TestFrontendGolden
 //     recomputes everything in memory and fails if the file differs.

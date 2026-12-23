@@ -1,0 +1,4 @@
+bc1qg2xseq4cgkud66l8ep9jzgn5k9mpzlasxcnck4
+koinvote.com | type:reply | answer:SHA256(24fe6015c3431d7c3aa3e17c576cf362a9c3b0b7d2c363e8aa50f216485a000e) | event_id:01JRVEXAMPLEV2OPEN00000001 | ts:1766448000 | nonce:8b04d2c6e9
+KPffEeh7cKI+HuyXajq4kEuuExbHneQ4rSwCbyikXf7ndgh9kdZtJ9W+EqGh6FSLzVi6bk+auSklnIeIOhz6T7k=
+{"v":"koinvote-answer-v2","title":"What would you tell the next reader?","description":"","type":"open","options":[],"answer":"First line\nSecond line"}

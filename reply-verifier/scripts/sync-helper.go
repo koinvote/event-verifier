@@ -12,7 +12,7 @@
 // imports applies the rule of the backend's TestReplyVerifierManifest
 // (internal/pkg/multisig/reply_verifier_manifest_test.go): every .go file
 // under the copied directories, testdata included, read with go/parser, may
-// import no koinvote package other than the three reply-verifier has. It also
+// import no koinvote package other than the four reply-verifier has. It also
 // refuses anything that is not a directory or a regular file, as that test
 // does. It prints one line per offending import or file.
 //
@@ -48,6 +48,7 @@ var allowedKoinvoteImports = map[string]bool{
 	"koinvote/internal/config":        true,
 	"koinvote/internal/pkg/multisig":  true,
 	"koinvote/internal/pkg/signature": true,
+	"koinvote/internal/pkg/replytext": true,
 }
 
 func main() {

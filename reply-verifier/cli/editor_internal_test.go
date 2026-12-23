@@ -6,9 +6,11 @@ package cli
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // chunks returns each piece from its own Read, then io.EOF.
@@ -125,12 +127,14 @@ func TestEditorOverflow(t *testing.T) {
 	}
 }
 
-// The echo shows what is kept and erases what backspace removes, two
-// columns for a wide character.
+// The echo shows what is kept, and what backspace removes is gone from
+// the line. Answer v2 spec 6.6 rule three: the line is redrawn, with
+// whichever of the usual sequences; what the terminal then shows is
+// compared, not the bytes.
 func TestEditorEcho(t *testing.T) {
 	_, echo := editLines(t, 1, "ab\x1b[D簽\x7fc\x7f\r")
-	if want := "ab簽\b\b  \b\bc\b \b\r\n"; echo != want {
-		t.Errorf("echo %q, want %q", echo, want)
+	if got := lineShown(echo); got != "ab" {
+		t.Errorf("echo %q shows %q, want %q", echo, got, "ab")
 	}
 	_, echo = editLines(t, 1, "\x03")
 	if echo != "" {
@@ -138,19 +142,73 @@ func TestEditorEcho(t *testing.T) {
 	}
 }
 
-func TestDisplayable(t *testing.T) {
-	for in, want := range map[string]string{
-		"bc1qexample":                "bc1qexample",
-		"koinvote.com | type:single": "koinvote.com | type:single",
-		"中文 é":                       "中文 é",
-		"a\x1b[2Jb":                  `a\x1b[2Jb`,
-		"a\nb\rc\td":                 `a\nb\rc\td`,
-		"x\u202ey":                   `x\u202ey`,
-		"x\u009by":                   `x\u009by`,
-		"x\xffy":                     `x\xffy`,
-	} {
-		if got := displayable(in); got != want {
-			t.Errorf("displayable(%q) = %q, want %q", in, got, want)
+// lineShown is what the first row of a terminal shows after echo: CR goes
+// to the start of the row, BS one column back, ESC [ K (0, 1, 2) clears,
+// ESC [ n G goes to a column; a printable ASCII character takes one column
+// and any other two (spec 6.6 rule one); the row ends at LF.
+func lineShown(echo string) string {
+	var row []rune // 0: the second column of a wide character
+	c := 0
+	put := func(r rune) {
+		for len(row) <= c {
+			row = append(row, ' ')
+		}
+		if row[c] == 0 && c > 0 {
+			row[c-1] = ' '
+		}
+		row[c] = r
+	}
+	for i := 0; i < len(echo); {
+		switch b := echo[i]; {
+		case b == '\n':
+			i = len(echo)
+		case b == '\r':
+			c, i = 0, i+1
+		case b == '\b':
+			c, i = max(0, c-1), i+1
+		case b == 0x1b && i+1 < len(echo) && echo[i+1] == '[':
+			j := i + 2
+			for j < len(echo) && (echo[j] >= '0' && echo[j] <= '9') {
+				j++
+			}
+			n := 0
+			fmt.Sscanf(echo[i+2:j], "%d", &n)
+			if j < len(echo) {
+				switch echo[j] {
+				case 'K':
+					switch n {
+					case 0:
+						if c < len(row) {
+							row = row[:c]
+						}
+					case 1:
+						for k := 0; k <= c && k < len(row); k++ {
+							row[k] = ' '
+						}
+					case 2:
+						row = nil
+					}
+				case 'G':
+					c = max(n, 1) - 1
+				}
+			}
+			i = j + 1
+		default:
+			r, size := utf8.DecodeRuneInString(echo[i:])
+			put(r)
+			c++
+			if !(r >= 0x20 && r <= 0x7e) {
+				put(0)
+				c++
+			}
+			i += size
 		}
 	}
+	var b strings.Builder
+	for _, r := range row {
+		if r != 0 {
+			b.WriteRune(r)
+		}
+	}
+	return strings.TrimRight(b.String(), " ")
 }

@@ -1,18 +1,20 @@
 package cli
 
 import (
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"koinvote/check"
+	"koinvote/internal/pkg/replytext"
 )
 
-// usageText is spec §2.8.6, word for word.
+// usageText is spec §2.8.6, word for word, with --preimage-file (spec 2.6)
+// after --answer-file.
 const usageText = `Usage: verify-reply [flags]
 
 Checks the Bitcoin signature of a Koinvote reply. Run it without flags and
@@ -22,11 +24,16 @@ optionally, the answer text.
 Flags:
   --signature-file <file>   read the signature from a text file instead of pasting it
   --answer-file <file>      read the answer text from a text file (for answers with line breaks)
+  --preimage-file <file>    read the SHA-256 preimage line from a file, byte for byte
   --receipt <file>          check a receipt file you downloaded, and the reply signature in it
   --receipt-pubkey <key>    with --receipt: the server's public key (Base64) to use
                             instead of the built-in list
   --version                 print the version and exit
 `
+
+// narrowNote follows the first verdict on a terminal narrower than 80
+// columns (spec 6.7 item 2), word for word.
+const narrowNote = "Note: this window is narrower than 80 columns, so long lines wrap. The first and the last line are the result."
 
 // The verdict lines and their colours (bold, as event-verifier's: the weight
 // carries when a remapped palette loses the hue).
@@ -47,6 +54,7 @@ const (
 	namePlaintext = "Plaintext"
 	nameSignature = "Signature"
 	nameAnswer    = "Answer text"
+	namePreimage  = "SHA-256 preimage"
 )
 
 // The prompts (spec §2.8.1).
@@ -55,6 +63,7 @@ const (
 	promptPlaintext = namePlaintext + ": "
 	promptSignature = nameSignature + ": "
 	promptAnswer    = "Answer text (optional, press Enter to skip): "
+	promptPreimage  = namePreimage + " (optional, press Enter to skip): "
 )
 
 // report collects the outcome of each check made and the lines that go
@@ -94,19 +103,32 @@ func verdict(outcomes []check.Outcome) (text, colour string, code int) {
 
 // print writes the verdict and the lines to w, all at once, and returns the
 // exit status. Only the verdict is coloured, and only on a terminal.
-func (r *report) print(w io.Writer, colour bool) int {
+//
+// The verdict is written again as the last line (spec 6.1 item 2), after
+// everything else: whatever the lines between hold, and however a terminal
+// scrolls them, the line left at the bottom of the screen is the tool's
+// verdict.
+//
+// On a terminal narrower than 80 columns (narrow) a fixed note follows the
+// first verdict (spec 6.7 item 2): there the terminal folds the long lines,
+// and the reader is told where the result is.
+func (r *report) print(w io.Writer, colour, narrow bool) int {
 	text, c, code := verdict(r.outcomes)
-	var b strings.Builder
 	if colour {
-		b.WriteString(c + text + ansiReset)
-	} else {
-		b.WriteString(text)
+		text = c + text + ansiReset
 	}
+	var b strings.Builder
+	b.WriteString(text)
 	b.WriteByte('\n')
+	if narrow {
+		b.WriteString(narrowNote + "\n")
+	}
 	for _, l := range r.lines {
 		b.WriteString(l)
 		b.WriteByte('\n')
 	}
+	b.WriteString(text)
+	b.WriteByte('\n')
 	_, _ = io.WriteString(w, b.String())
 	return code
 }
@@ -124,63 +146,62 @@ func isCharDevice(w io.Writer) bool {
 
 // --- receipt lines ------------------------------------------------------------
 
-func receiptLine(res check.ReceiptResult) string {
+// receiptLines is the receipt's line. The version, algorithm and key ID of
+// R-VER, R-ALG and R-KID come from the file, which anyone can write: they
+// are shown and laid out as any text that came in (quote, fitShown). The
+// key ID of R-OK is one of the built-in table's, and the other lines name
+// nothing from the file.
+func receiptLines(res check.ReceiptResult, l layout) []string {
 	r := res.Receipt
 	switch res.Class {
 	case check.ReceiptOK:
 		if res.UsedOverride {
-			return "Receipt: the server signature is valid (key given with --receipt-pubkey)."
+			return []string{"Receipt: the server signature is valid (key given with --receipt-pubkey)."}
 		}
-		return "Receipt: the server signature is valid (key " + r.KID + ")."
+		return []string{"Receipt: the server signature is valid (key " + r.KID + ")."}
 	case check.ReceiptBadSignature:
-		return "Receipt: the server signature is NOT valid."
+		return []string{"Receipt: the server signature is NOT valid."}
 	case check.ReceiptFieldsDiffer:
-		return "Receipt: the receipt's fields differ from what the server signed (first difference: " + res.FirstDifference + ")."
+		return []string{"Receipt: the receipt's fields differ from what the server signed (first difference: " + res.FirstDifference + ")."}
 	case check.ReceiptNotReceipt:
-		return "Receipt: this is not a Koinvote receipt file (" + res.Reason + ")."
+		return []string{"Receipt: this is not a Koinvote receipt file (" + res.Reason + ")."}
 	case check.ReceiptBadVersion:
-		return "Receipt: unsupported receipt version " + quote(r.Version) + "; update this tool (git pull) and build it again."
+		return l.fit("Receipt: unsupported receipt version ", quote(r.Version), "; update this tool (git pull) and build it again.")
 	case check.ReceiptBadAlg:
-		return "Receipt: unsupported signature algorithm " + quote(r.Alg) + "."
+		return l.fit("Receipt: unsupported signature algorithm ", quote(r.Alg), ".")
 	case check.ReceiptUnknownKID:
-		return "Receipt: unknown key ID " + quote(r.KID) + ". Copy that key from the Koinvote verification page and run again with --receipt-pubkey <key>."
+		return l.fit("Receipt: unknown key ID ", quote(r.KID), ". Copy that key from the Koinvote verification page and run again with --receipt-pubkey <key>.")
 	}
-	return "Receipt: this is not a Koinvote receipt file."
+	return []string{"Receipt: this is not a Koinvote receipt file."}
 }
 
-// quote puts a value read from a receipt file between double quotes. A value
-// with nothing but printable characters (every value Koinvote writes) is
-// shown as it is; control characters, quotes and backslashes are escaped as
-// in Go, so a crafted file cannot send escape sequences to the terminal that
-// redraw or recolour the verdict.
+// maxReceiptValueRunes is the most characters of a receipt's version,
+// algorithm or key ID shown (answer v2 spec 6.1 item 5).
+const maxReceiptValueRunes = 64
+
+// quote shows a value read from a receipt file, which anyone can write: its
+// first 64 characters, written as shownValue writes the question's values,
+// and "…" after the closing quote when there were more. A value Koinvote
+// writes is short and plain, and is shown as it is. A crafted one can send
+// no escape sequence to the terminal, and cannot be long enough or hold
+// enough spaces to push a line of its own to the start of a row.
 func quote(s string) string {
-	return strconv.Quote(s)
-}
-
-// displayable shows a value read from a file on the terminal: control and
-// formatting characters (escape sequences, bidirectional overrides) and
-// invalid UTF-8 are escaped as in Go; everything else is shown as it is.
-func displayable(s string) string {
-	var b strings.Builder
-	for i := 0; i < len(s); {
-		r, size := utf8.DecodeRuneInString(s[i:])
-		switch {
-		case r == utf8.RuneError && size == 1:
-			fmt.Fprintf(&b, `\x%02x`, s[i])
-		case unicode.IsControl(r) || unicode.Is(unicode.Cf, r):
-			q := strconv.QuoteRune(r)
-			b.WriteString(q[1 : len(q)-1])
-		default:
-			b.WriteString(s[i : i+size])
-		}
-		i += size
+	if utf8.RuneCountInString(s) <= maxReceiptValueRunes {
+		return shownValue(s)
 	}
-	return b.String()
+	n := 0
+	for i := range s {
+		if n == maxReceiptValueRunes {
+			return shownValue(s[:i]) + "…"
+		}
+		n++
+	}
+	return shownValue(s)
 }
 
 // --- signature lines ------------------------------------------------------------
 
-func signatureLines(r check.SignatureResult) []string {
+func signatureLines(r check.SignatureResult, l layout) []string {
 	var lines []string
 	switch r.Class {
 	case check.ClassOK:
@@ -223,7 +244,11 @@ func signatureLines(r check.SignatureResult) []string {
 		lines = []string{"Signature: NOT valid."}
 	}
 	if r.Err != nil {
-		lines = append(lines, "  Detail: "+r.Err.Error())
+		// The error text is the copied verifiers'; the single-signature
+		// one names the address given and the address the signature's key
+		// makes (spec 6.6 rule two, place 5). Every Detail goes the one way
+		// text that came in goes, whether it holds any or not.
+		lines = append(lines, l.wrap("  Detail: ", shownValue(r.Err.Error()))...)
 	}
 	return lines
 }
@@ -236,8 +261,11 @@ func tooLongLine(name string) string {
 	return fmt.Sprintf("%s: longer than %d bytes.", name, maxLineBytes)
 }
 
-func unreadableLine(name string, err error) string {
-	return name + ": cannot read the input: " + err.Error()
+// cannotReadLines is head and the os package's error. The error names the
+// file, which was given on the command line: it is shown as any text that
+// came in (spec 6.6 rule two, place 6).
+func cannotReadLines(head string, err error, l layout) []string {
+	return l.fit(head, shownValue(err.Error()), "")
 }
 
 func signatureCutLine(k int) string {
@@ -252,9 +280,199 @@ func answerCutLine(k int) string {
 	return fmt.Sprintf("Answer text: too long or cut off (%d characters were read). Save it in a text file and run again with --answer-file <file>.", k)
 }
 
+func preimageTooLongLine(nbytes int) string {
+	return fmt.Sprintf("SHA-256 preimage: too long (%d bytes were read). Save it in a text file and run again with --preimage-file <file>.", nbytes)
+}
+
 func addressLine(p check.AddressProblem) string {
 	if p == check.AddressNotCanonical {
 		return "Bitcoin address: write it exactly as shown on the reply (a bc1 address in lowercase)."
 	}
 	return "Bitcoin address: this is not a Bitcoin mainnet address."
 }
+
+// --- plaintext and preimage lines (spec 2.4) --------------------------------------
+
+// plaintextLines say which format a Koinvote reply plaintext is in, and what
+// its account part asks for.
+func plaintextLines(p check.Plaintext) []string {
+	lines := []string{"Plaintext: a Koinvote reply in the first format: it names the answer by the answer's own SHA-256."}
+	if p.Format == 2 {
+		lines = []string{"Plaintext: a Koinvote reply in the second format: it names the answer together with the question it answers."}
+	}
+	switch p.Account {
+	case "login":
+		lines = append(lines, "  It also asks to log in with this address (account:login).")
+	case "bind":
+		lines = append(lines, "  It also asks to add this address to the signer's account (account:bind).")
+	}
+	return lines
+}
+
+// AN2-FORM.
+func preimageFormLine(reason string) string {
+	return "Answer: the preimage is NOT in the form Koinvote writes (" + reason + ")."
+}
+
+// AN2-NO and its hints. The second hint is spec 2.3's: on a terminal 0x7F is
+// the delete key, so a line holding U+007F cannot be pasted as it is, and
+// nothing tells such a line from one copied wrongly.
+func preimageNoLines(got, named [32]byte) []string {
+	return []string{
+		"Answer: does NOT match. The SHA-256 of the preimage is " + hex.EncodeToString(got[:]) + "; the plaintext names " + hex.EncodeToString(named[:]) + ".",
+		"  Copy the line with the copy button on the reply's plaintext page, not by selecting it.",
+		"  If the line holds unusual characters, save it in a text file and run again with --preimage-file <file>.",
+	}
+}
+
+// AN2-OK and the question as signed, for the reader to compare with the
+// event page: the tool does not connect to the site, so this is the only way
+// to tell the question is that event's.
+//
+// Each value is shown as the line writes it, in quotes and with its escapes
+// kept (shownValue), each field on lines of its own. The title, description and options
+// are written by the event's creator: shown unescaped, a description holding
+// line breaks and `answer: "..."` would put a line that looks like the
+// answer above the real one.
+//
+// The question is shown only when the reply's signature (and the receipt,
+// in receipt mode) verified (spec 6.1 item 1): otherwise notShown says
+// which did not, in one fixed line under the AN2-OK line. A question shown under a
+// signature that does not bind it would be text of anyone's choosing.
+//
+// Each value goes through wrapShown: one that takes more than 60 columns is
+// broken by the tool, so that no row of an 80-column terminal starts with
+// the value's own text.
+func preimageOKLines(r check.PreimageResult, notShown string, l layout) []string {
+	lines := []string{"Answer: matches. The SHA-256 of the preimage (" + hex.EncodeToString(r.SHA256[:]) + ") is the one in the plaintext."}
+	if notShown != "" {
+		return append(lines, "  The question and answer are not shown: "+notShown)
+	}
+	q := r.Question
+	lines = append(lines, "  Question, as signed:")
+	lines = append(lines, l.wrap("    title: ", shownValue(q.Title))...)
+	lines = append(lines, l.wrap("    description: ", shownValue(q.Description))...)
+	lines = append(lines, l.wrap("    type: ", shownValue(q.Type))...)
+	which := 0
+	for i, o := range q.Options {
+		lines = append(lines, l.wrap(fmt.Sprintf("    option %d: ", i+1), shownValue(o))...)
+		if o == r.Answer && which == 0 {
+			which = i + 1
+		}
+	}
+	lines = append(lines, l.wrap("    answer: ", shownValue(r.Answer))...)
+	// The options are distinct (CheckCanonicalLine), so the number names
+	// the one option the answer is, even when two look the same. It goes
+	// after the answer's last line, or on a continuation line of its own
+	// when the line would be wider than 80 columns with it (spec 6.6).
+	if q.Type == replytext.TypeSingle && which > 0 {
+		n := fmt.Sprintf("(option %d)", which)
+		if last := lines[len(lines)-1]; displayWidth(last+" "+n) <= l.lineCols {
+			lines[len(lines)-1] = last + " " + n
+		} else {
+			lines = append(lines, continuationPrefix+n)
+		}
+	}
+	return append(lines, "  Compare these with the event page: this tool does not connect to the site.")
+}
+
+// shownValue writes s as the line writes a string (answer v2 spec 3.2): in
+// double quotes, with " and \ escaped, U+0008, U+0009, U+000A, U+000C and
+// U+000D as \b \t \n \f \r, and the rest of U+0000 to U+001F as \u00xx.
+// Nothing is unescaped, so no value can start a new line of output or close
+// its quotes early.
+//
+// Then, for the eye only, these are written as \u{X}, in upper-case hex
+// without leading zeros (spec 2.4, 6.1 item 4); the hash is of the line's
+// own bytes:
+//   - each character hiddenRune names, wherever it is;
+//   - U+0020 at the start or the end of the value, or next to another
+//     U+0020: a run of spaces is how a value is made to fill a terminal row
+//     and push its own text to the start of the next, and one at either end
+//     cannot be seen. A single space between two other characters is left
+//     as it is, so that ordinary text reads as it is written;
+//   - a combining mark (Mn, Me, Mc) that starts the value, which would
+//     otherwise be drawn over the tool's own opening quote.
+//
+// A \ in the value is written \\, so a value that spells out "\u{202E}"
+// shows as "\\u{202E}" and cannot pass for one. Characters that only look
+// like a quote, such as U+02BA, are left as they are: with the question
+// shown only after the signature verified, the values broken by the tool and
+// the verdict repeated last, they can make no line of their own.
+//
+// The values come from a line CheckCanonicalLine accepted, or from a receipt
+// read by encoding/json, so they are valid UTF-8; a byte that is not would
+// be written as \x{XX}.
+func shownValue(s string) string {
+	const hexDigits = "0123456789abcdef"
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case r == utf8.RuneError && size == 1:
+			fmt.Fprintf(&b, `\x{%02X}`, s[i])
+		case r == '"':
+			b.WriteString(`\"`)
+		case r == '\\':
+			b.WriteString(`\\`)
+		case r == '\b':
+			b.WriteString(`\b`)
+		case r == '\t':
+			b.WriteString(`\t`)
+		case r == '\n':
+			b.WriteString(`\n`)
+		case r == '\f':
+			b.WriteString(`\f`)
+		case r == '\r':
+			b.WriteString(`\r`)
+		case r < 0x20:
+			b.WriteString(`\u00`)
+			b.WriteByte(hexDigits[r>>4])
+			b.WriteByte(hexDigits[r&0xf])
+		case hiddenRune(r),
+			r == ' ' && (i == 0 || i+size == len(s) || s[i-1] == ' ' || s[i+size] == ' '),
+			i == 0 && isMark(r):
+			fmt.Fprintf(&b, `\u{%X}`, r)
+		default:
+			b.WriteString(s[i : i+size])
+		}
+		i += size
+	}
+	b.WriteByte('"')
+	return b.String()
+}
+
+// hiddenRune reports whether r is written \u{X} wherever it is in a value
+// (spec 2.4, 6.1 item 4): characters that cannot be seen, that look like
+// nothing or like a space, or that reorder or join the text around them.
+// They are the C1 controls and DEL, the soft hyphen, the bidirectional
+// marks, embeddings, overrides and isolates, the zero-width characters, the
+// line and paragraph separators, the byte order mark, the interlinear
+// annotation characters, U+2800 (a braille pattern of no dots), U+1D159 (a
+// musical notehead drawn as nothing) and U+FFFC (the object replacement
+// character, drawn as a box or as nothing), every space
+// separator but U+0020 (Zs), every character of the categories Cf (format),
+// Zl, Zp, Co (private use) and Cn (unassigned, which noncharacters such as
+// U+FFFE are too), and the Other_Default_Ignorable_Code_Point and
+// Variation_Selector characters (the Hangul fillers, U+034F, the variation
+// selectors).
+//
+// The same list decides what the line editor echoes as "?" (spec 6.2).
+func hiddenRune(r rune) bool {
+	switch {
+	case r >= 0x7f && r <= 0x9f, r == 0xad, r == 0x61c, r == 0x180e,
+		r >= 0x200b && r <= 0x200f, r >= 0x2028 && r <= 0x202e,
+		r >= 0x2060 && r <= 0x2069, r == 0xfeff, r >= 0xfff9 && r <= 0xfffb,
+		r == 0x2800, r == 0x1d159, r == 0xfffc:
+		return true
+	case r != ' ' && unicode.Is(unicode.Zs, r):
+		return true
+	}
+	return unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp, unicode.Co, unicode.Cn,
+		unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
+}
+
+// isMark reports whether r is a combining mark, drawn over the character
+// before it.
+func isMark(r rune) bool { return unicode.In(r, unicode.Mn, unicode.Me, unicode.Mc) }

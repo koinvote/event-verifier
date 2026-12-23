@@ -1,0 +1,4 @@
+bc1qc6pqvurhmcpgkvw6k2e3dhexhyegg6yy8w3g6xptxmgtnd8mjaqstvtr22
+koinvote.com | type:reply | answer:SHA256(da4c0c1c75472446f6d683d44778cb70afe102c7dda0ce67a20bb9865c0cdc58) | event_id:01JRVEXAMPLEV2MULTISIG0001 | ts:1766448000 | nonce:c17a5e3b90
+fulAAAAAAABAUczuJOIvz5Rmb7Ehv3+6Yls+RF/gmdYN/csaolNi4p9AAAAAAAAAAAAAQAAAAAAAAAAAWoEAEcwRAIgBlXIUa7MTek6cAGCxx+37NmcpOA9iJ6VXEsCokNM2CUCICSYasZGbolFQJh9KDZED+EyXXGW/4+jckYUiLxgWWWKAUcwRAIgLUqqv17F9t25r3pC3EJiNXCIjSPr8HcL3JVKOg2AVSsCIBnQUzjST6FReRvrKzCgIfnWxf4w78DSGUkSWYlj9pxkAWlSIQKvDa/hQDbp5QITDowmev3P4qGiwmhj4tIXv4WRdsNUWiEDPzJu0mHygNjjlESPlgt42qr/yu6Z5J40YfVqa6MW92IhA9D4gJQCepWHZHsV0wMYSz+W1UoFW3vdhOjEYTe1sEnMU64AAAAA
+{"v":"koinvote-answer-v2","title":"Is this the sample multisig reply of the second format?","description":"A sample for reply-verifier, signed with public test keys.","type":"single","options":["Yes","No"],"answer":"Yes"}

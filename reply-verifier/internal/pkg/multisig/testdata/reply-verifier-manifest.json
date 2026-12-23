@@ -60,7 +60,7 @@
     },
     {
       "path": "internal/pkg/multisig/frontend_golden_test.go",
-      "sha256": "b67d8a7dfaa4b8a52b94ebcdeab63b63c345afaf9c96fc8134345df1a021db5e"
+      "sha256": "d38eb4a37de0d7bd0c4deb9d79363c36b82b752af19ec8165d68e1f00ab991e3"
     },
     {
       "path": "internal/pkg/multisig/full.go",
@@ -92,7 +92,7 @@
     },
     {
       "path": "internal/pkg/multisig/reply_verifier_manifest_test.go",
-      "sha256": "c2454ddaace219932bc54f5ea5c6e80a238c86dfe5180cd8df2d8751c2cb7fbd"
+      "sha256": "df38b549914bb93b8dd0163a9a0772cae3b6c3522f2792492576b27c2c869cdb"
     },
     {
       "path": "internal/pkg/multisig/request.go",
@@ -160,7 +160,7 @@
     },
     {
       "path": "internal/pkg/multisig/wallet.go",
-      "sha256": "200420c24ac96deca12a098d7398bf4aec382f3b84f4370252f35feb53cb5603"
+      "sha256": "c48687cece0b318006816196ed15706735d44fd78fd79810063660b0fae34f94"
     },
     {
       "path": "internal/pkg/multisig/wallet_origin_limit_test.go",
@@ -168,7 +168,79 @@
     },
     {
       "path": "internal/pkg/multisig/wallet_test.go",
-      "sha256": "12c140a98d268c6cee20f36b83d028a613f88a2f2685d9d3488a494f671e8657"
+      "sha256": "b7802a0c7ee18713a8caefa6571f507daebab0777f8a7549d37a652c07aab7b2"
+    },
+    {
+      "path": "internal/pkg/replytext/answer.go",
+      "sha256": "077c798ed8aaef92b7a8fc3d659d755b6d1b496f244b7e07b533cf15d2829b22"
+    },
+    {
+      "path": "internal/pkg/replytext/answer_checks_test.go",
+      "sha256": "a906414a29532c864d3c050cc935941f3fb2f3959a30959ef355772cbe3b23e6"
+    },
+    {
+      "path": "internal/pkg/replytext/answer_vectors_test.go",
+      "sha256": "623fd9a0800b6a16fdb0902d603c4aef28217b900d65fc0b8466627acb52934c"
+    },
+    {
+      "path": "internal/pkg/replytext/canonical_reasons_test.go",
+      "sha256": "84c4917373f467d4fa3b04d75f3a1e96a328b4f89d45791306101c0f60523596"
+    },
+    {
+      "path": "internal/pkg/replytext/canonical_test.go",
+      "sha256": "1499cbb44750be745d9b85abd1e5eb41b1fcbc97231ebbe1472570e5da50393b"
+    },
+    {
+      "path": "internal/pkg/replytext/event_id_test.go",
+      "sha256": "688b354252d89b9af8658fbdf7ccb1074f2adb27ebf678c04f9115d253122e14"
+    },
+    {
+      "path": "internal/pkg/replytext/format.go",
+      "sha256": "ccd25c5d33bdf368780c9d050c5e171bc2b02d1d4ca6a6359edbc9ea60486eb9"
+    },
+    {
+      "path": "internal/pkg/replytext/format_test.go",
+      "sha256": "72d1a43864dd33fca4a2a2f57e63f3d0a001d9b7623dcc0cae179355e9cb67f1"
+    },
+    {
+      "path": "internal/pkg/replytext/fuzz_test.go",
+      "sha256": "ba10d9163a48f3178943c8082cc74da540e2cdae70148c899415460b87a4c24f"
+    },
+    {
+      "path": "internal/pkg/replytext/helpers_test.go",
+      "sha256": "8a5aa557f0858897067690e8beeed64536e329d6a38aedf0d6c1053b1869d5fb"
+    },
+    {
+      "path": "internal/pkg/replytext/imports_test.go",
+      "sha256": "bf2de931b18cd85d354e7d73dc6f228eb1f06480cc41304507a6207714253ccf"
+    },
+    {
+      "path": "internal/pkg/replytext/line_test.go",
+      "sha256": "a3a2d16e06ae893ec91eb4255405afb7dd86749e17ed2f1db286f92c21dc6eee"
+    },
+    {
+      "path": "internal/pkg/replytext/plaintext.go",
+      "sha256": "0b8c4a243ce21dc706ba38cec5e9e4a82efc30790d25c416ad198c399bdd78ce"
+    },
+    {
+      "path": "internal/pkg/replytext/plaintext_test.go",
+      "sha256": "eb38ad6e6c5473e4c5d466a7c876f59a3373a22940877a439c9df463c1fd3abe"
+    },
+    {
+      "path": "internal/pkg/replytext/replytext.go",
+      "sha256": "cac46a4a3096c7dfbabdc28808483a3cbde451592881a4328b3894a65c1edb4c"
+    },
+    {
+      "path": "internal/pkg/replytext/space.go",
+      "sha256": "9ab210a0f6d825655ed4d4c2a1f1c704a0887e17b65314f976087ccf5ab40e7d"
+    },
+    {
+      "path": "internal/pkg/replytext/space_test.go",
+      "sha256": "74c48b9f0e403894129df6242d5b892a03f74f40b752fe1e9f54224fff47f31a"
+    },
+    {
+      "path": "internal/pkg/replytext/testdata/answer-v2-vectors.json",
+      "sha256": "b7bb07549ca0c651457c3353e2da46de98446ed396c1ce6477aa791f894e0a1b"
     },
     {
       "path": "internal/pkg/signature/qr_wallets_test.go",

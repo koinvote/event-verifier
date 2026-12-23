@@ -1,17 +1,18 @@
 #!/bin/bash
 #
-# Copy internal/pkg/multisig and internal/pkg/signature from a Koinvote backend
-# checkout into reply-verifier, byte for byte, or check that the copies are
-# still the backend's.
+# Copy internal/pkg/multisig, internal/pkg/signature and internal/pkg/replytext
+# from a Koinvote backend checkout into reply-verifier, byte for byte, or check
+# that the copies are still the backend's.
 #
 #   scripts/sync-from-backend.sh <backend checkout>          sync
 #   scripts/sync-from-backend.sh --check <backend checkout>  compare; writes nothing
 #
 # Sync: (1) the backend checkout must be clean; its commit, branch and commit
 # date are recorded. (2) No copied Go file may import a koinvote package other
-# than internal/config, internal/pkg/multisig and internal/pkg/signature (the
-# rule of the backend's TestReplyVerifierManifest). (3) rsync -a --delete both
-# folders into reply-verifier/internal/pkg/; internal/config is never touched.
+# than internal/config, internal/pkg/multisig, internal/pkg/signature and
+# internal/pkg/replytext (the rule of the backend's TestReplyVerifierManifest).
+# (3) rsync -a --delete the three folders into reply-verifier/internal/pkg/;
+# internal/config is never touched.
 # (4) Set the module versions the backend's manifest records in
 # reply-verifier's go.mod and run go mod tidy, which must not change them.
 # (5) Write BACKEND_COMMIT. (6) go build, go vet and go test the module.
@@ -25,7 +26,7 @@
 set -u
 set -o pipefail
 
-copied_dirs="internal/pkg/multisig internal/pkg/signature"
+copied_dirs="internal/pkg/multisig internal/pkg/signature internal/pkg/replytext"
 manifest="internal/pkg/multisig/testdata/reply-verifier-manifest.json"
 
 usage() {
@@ -100,7 +101,7 @@ case $? in
 1)
 	echo "reply-verifier cannot copy files that import these koinvote packages:" >&2
 	echo "$found" >&2
-	echo "Only koinvote/internal/config, koinvote/internal/pkg/multisig and koinvote/internal/pkg/signature exist here. Nothing was copied." >&2
+	echo "Only koinvote/internal/config, koinvote/internal/pkg/multisig, koinvote/internal/pkg/signature and koinvote/internal/pkg/replytext exist here. Nothing was copied." >&2
 	exit 1
 	;;
 *) die "could not read the imports of the backend's files" ;;
