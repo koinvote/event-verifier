@@ -394,24 +394,19 @@ func TestRunFlags(t *testing.T) {
 	}
 	for _, args := range [][]string{{"-h"}, {"--help"}, {"-help"}} {
 		got := run(t, args, "")
-		if got.stdout != usage || got.stderr != "" || got.code != 0 {
-			t.Errorf("%q: code %d, stderr %q, stdout\n%s", args, got.code, got.stderr, got.stdout)
+		if p := usageProblem(got.stdout); p != "" || got.stderr != "" || got.code != 0 {
+			t.Errorf("%q: code %d, stderr %q, usage text: %s; stdout\n%s", args, got.code, got.stderr, p, got.stdout)
 		}
 	}
 
 	usageError := func(name string, args []string, first string) {
 		t.Helper()
 		got := run(t, args, "")
-		want := first + "\n\n" + usage
 		// The line names text from the command line, which spec 6.6 has
 		// shown as shownValue writes it: quotes may be put around it.
-		head, rest, _ := strings.Cut(got.stderr, "\n\n")
-		sameText := func(a, b string) bool { return sameUsageText(a, b) }
-		if got.stderr != want && sameText(head, first) && rest == usage {
-			want = got.stderr
-		}
-		if got.stderr != want || got.stdout != "" || got.code != 2 {
-			t.Errorf("%s %q: code %d, stdout %q, stderr\n got: %q\nwant: %q", name, args, got.code, got.stdout, got.stderr, want)
+		head, rest := cutUsage(got.stderr)
+		if p := usageProblem(rest); head != first && !sameUsageText(head, first) || p != "" || got.stdout != "" || got.code != 2 {
+			t.Errorf("%s %q: code %d, stdout %q, usage text: %s, stderr\n got: %q\nwant: %q and the usage text", name, args, got.code, got.stdout, p, got.stderr, first)
 		}
 	}
 	for _, args := range [][]string{{"--bogus"}, {"-x"}, {"--receipt"}, {"--version=maybe"}, {"--signature-file"}} {

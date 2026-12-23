@@ -77,9 +77,9 @@ func TestDecisionReceiptPubKeyForm(t *testing.T) {
 	good := testReceiptPubKeyBase64()
 	for _, key := range []string{"", strings.TrimRight(good, "="), good[:20] + "\n" + good[20:], " " + good} {
 		got := run(t, []string{"--receipt", receipt, "--receipt-pubkey", key}, "")
-		want := "verify-reply: --receipt-pubkey: not a Base64 Ed25519 public key (32 bytes).\n\n" + usage
-		if got.code != 2 || got.stdout != "" || got.stderr != want {
-			t.Errorf("key %q: code %d, stdout %q, stderr %q", key, got.code, got.stdout, got.stderr)
+		head, rest := cutUsage(got.stderr)
+		if got.code != 2 || got.stdout != "" || head != "verify-reply: --receipt-pubkey: not a Base64 Ed25519 public key (32 bytes)." || usageProblem(rest) != "" {
+			t.Errorf("key %q: code %d, stdout %q, usage text: %s, stderr %q", key, got.code, got.stdout, usageProblem(rest), got.stderr)
 		}
 	}
 }

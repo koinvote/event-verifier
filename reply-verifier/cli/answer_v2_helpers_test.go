@@ -44,7 +44,8 @@ const (
 	notShownReceipt   = "  The question and answer are not shown: the receipt did not verify.\n"
 
 	// The fourth prompt for a second-format plaintext (spec 2.1).
-	promptPreimage = "SHA-256 preimage (optional, press Enter to skip): "
+	// Asked with --answer only, and then to be answered.
+	promptPreimage = "SHA-256 preimage: "
 
 	// --preimage-file and --answer-file (spec 2.2).
 	preFileEmpty   = "Preimage file: it is empty.\n"

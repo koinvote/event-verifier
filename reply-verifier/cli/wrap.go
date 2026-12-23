@@ -51,26 +51,83 @@ type layout struct {
 	lineCols  int  // a value ends within this many columns of its line
 	echoLimit int  // the last column the echo reaches while typing
 	narrow    bool // the terminal is narrower than 80 columns: say so
+
+	// ownCols is the most columns a row of the tool's own words takes on a
+	// terminal whose width W is known: min(W, 80) - 1, so that a row ends
+	// before the last column and the terminal does not fold it. 0 when the
+	// output is not a terminal or its width cannot be found: the tool's own
+	// lines are then written whole. stdout's breaks the result's lines; the
+	// verdict is written once only when stdout's and stderr's are both above
+	// 0 (report.print).
+	ownCols int
 }
 
-// wideLayout is the layout for a terminal of 80 columns or more, for output
-// that is not a terminal, and when the width cannot be found.
+// wideLayout is the layout for output that is not a terminal and when the
+// width cannot be found, and, but for ownCols, for a terminal of 80 columns
+// or more.
 var wideLayout = layout{shownCap: maxShownColumns, lineCols: maxLineColumns, echoLimit: maxEchoColumn}
 
 // layoutFor is the layout for output to w: wideLayout, unless w is a
-// terminal that reports a width W under 80 (spec 6.7 item 2). Then a value
-// takes at most W - 20 columns of a line (20 at least), ends within W
-// columns, and the echo ends by column W - 1.
+// terminal whose width W can be found. On a terminal of 80 columns or more
+// the tool's own lines are then broken to rows of at most 79 columns. Under 80
+// (spec 6.7 item 2) a value takes at most W - 20 columns of a line (20 at
+// least), ends within W columns, the echo ends by column W - 1, and so does
+// a row of the tool's own words.
 func layoutFor(w io.Writer) layout {
 	f, ok := w.(*os.File)
 	if !ok || f == nil {
 		return wideLayout
 	}
 	cols, ok := terminalWidth(f)
-	if !ok || cols <= 0 || cols >= maxLineColumns {
+	if !ok || cols <= 0 {
 		return wideLayout
 	}
-	return layout{shownCap: max(cols-20, 20), lineCols: cols, echoLimit: max(cols-1, 1), narrow: true}
+	if cols >= maxLineColumns {
+		l := wideLayout
+		l.ownCols = maxLineColumns - 1
+		return l
+	}
+	return layout{shownCap: max(cols-20, 20), lineCols: cols, echoLimit: max(cols-1, 1), narrow: true, ownCols: max(cols-1, 1)}
+}
+
+// breakOwn lays out line, a line of the tool's own words, for a terminal:
+// when it takes more than l.ownCols columns it is broken at its spaces into
+// rows of at most that many columns, each filled as far as the next word
+// allows, the first indented as the line is and each further one two spaces
+// more. A word longer than a row (a hash) starts a row of its own and is
+// left whole for the window to fold: nothing is put inside a word. Joined
+// back at single spaces, the rows without their indentation are the line
+// without its own; no character is added or dropped.
+//
+// It is given only lines the tool wrote whole, never one made by wrap or
+// fit: a space there may be part of text that came in, and breaking at it
+// would move that text to the start of a row. With l.ownCols 0 the line is
+// left as it is.
+func (l layout) breakOwn(line string) []string {
+	if l.ownCols <= 0 || displayWidth(line) <= l.ownCols {
+		return []string{line}
+	}
+	text := strings.TrimLeft(line, " ")
+	indent := line[:len(line)-len(text)]
+	words := strings.Split(text, " ")
+	var rows []string
+	row := indent + words[0]
+	w := displayWidth(row)
+	for _, word := range words[1:] {
+		ww := displayWidth(word)
+		// Of two spaces side by side (none of the tool's lines has them)
+		// the line is broken only at the second, so that no row starts with
+		// a space.
+		if word == "" || w+1+ww <= l.ownCols {
+			row += " " + word
+			w += 1 + ww
+			continue
+		}
+		rows = append(rows, row)
+		row = indent + "  " + word
+		w = displayWidth(row)
+	}
+	return append(rows, row)
 }
 
 // wrapShown is layout.wrap for a terminal of 80 columns or more.

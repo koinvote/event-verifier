@@ -13,27 +13,42 @@ import (
 	"koinvote/internal/pkg/replytext"
 )
 
-// usageText is spec §2.8.6, word for word, with --preimage-file (spec 2.6)
-// after --answer-file.
+// usageText is spec §2.8.6 with --preimage-file (spec 2.6) after
+// --answer-file. Run without flags the tool asks for three inputs, and
+// --answer asks for the fourth: the first paragraph says so, and --answer
+// has its entry before the two files that give the fourth input instead.
+// No line is wider than 80 columns: an entry's words go on over the lines
+// under it, in the column the entries start in.
 const usageText = `Usage: verify-reply [flags]
 
 Checks the Bitcoin signature of a Koinvote reply. Run it without flags and
-paste what it asks for: the Bitcoin address, the plaintext, the signature and,
-optionally, the answer text.
+paste what it asks for: the Bitcoin address, the plaintext and the signature.
+To check the answer too, add --answer.
 
 Flags:
-  --signature-file <file>   read the signature from a text file instead of pasting it
-  --answer-file <file>      read the answer text from a text file (for answers with line breaks)
-  --preimage-file <file>    read the SHA-256 preimage line from a file, byte for byte
-  --receipt <file>          check a receipt file you downloaded, and the reply signature in it
-  --receipt-pubkey <key>    with --receipt: the server's public key (Base64) to use
-                            instead of the built-in list
+  --signature-file <file>   read the signature from a text file instead of
+                            pasting it
+  --answer                  also check the answer: ask for the answer text,
+                            or for a second-format plaintext the SHA-256
+                            preimage line
+  --answer-file <file>      read the answer text from a text file (for answers
+                            with line breaks)
+  --preimage-file <file>    read the SHA-256 preimage line from a file,
+                            byte for byte
+  --receipt <file>          check a receipt file you downloaded,
+                            and the reply signature in it
+  --receipt-pubkey <key>    with --receipt: the server's public key (Base64)
+                            to use instead of the built-in list
   --version                 print the version and exit
 `
 
 // narrowNote follows the first verdict on a terminal narrower than 80
-// columns (spec 6.7 item 2), word for word.
-const narrowNote = "Note: this window is narrower than 80 columns, so long lines wrap. The first and the last line are the result."
+// columns (spec 6.7 item 2), word for word, when the verdict is repeated as
+// the last line; narrowNoteOnce when it is not (report.print).
+const (
+	narrowNote     = "Note: this window is narrower than 80 columns, so long lines wrap. The first and the last line are the result."
+	narrowNoteOnce = "Note: this window is narrower than 80 columns, so long lines wrap. The first line is the result."
+)
 
 // The verdict lines and their colours (bold, as event-verifier's: the weight
 // carries when a remapped palette loses the hue).
@@ -57,29 +72,61 @@ const (
 	namePreimage  = "SHA-256 preimage"
 )
 
-// The prompts (spec §2.8.1).
+// The prompts (spec §2.8.1). The fourth question is asked on a terminal only
+// with --answer, and must then be answered as the other three are: its
+// prompt is its name, as theirs are.
 const (
 	promptAddress   = nameAddress + ": "
 	promptPlaintext = namePlaintext + ": "
 	promptSignature = nameSignature + ": "
-	promptAnswer    = "Answer text (optional, press Enter to skip): "
-	promptPreimage  = namePreimage + " (optional, press Enter to skip): "
+	promptAnswer    = nameAnswer + ": "
+	promptPreimage  = namePreimage + ": "
 )
+
+// resultLine is one line under the verdict, marked where it is made with how
+// it may be laid out on a terminal. own is set for a line of the tool's own
+// words, made whole: on a terminal whose width is known it is broken at its
+// spaces (layout.breakOwn). It is unset for the lines layout.wrap and
+// layout.fit make, which hold text that came in or stand above it: they are
+// printed as those two laid them out, so that no text that came in is moved
+// to the start of a row or broken anew.
+type resultLine struct {
+	text string
+	own  bool
+}
+
+// ownLines marks lines of the tool's own words.
+func ownLines(texts ...string) []resultLine {
+	ls := make([]resultLine, len(texts))
+	for i, s := range texts {
+		ls[i] = resultLine{text: s, own: true}
+	}
+	return ls
+}
+
+// laidOutLines marks the lines layout.wrap or layout.fit made.
+func laidOutLines(rows []string) []resultLine {
+	ls := make([]resultLine, len(rows))
+	for i, s := range rows {
+		ls[i] = resultLine{text: s}
+	}
+	return ls
+}
 
 // report collects the outcome of each check made and the lines that go
 // under the verdict, in the order of spec §2.8.2.
 type report struct {
 	outcomes []check.Outcome
-	lines    []string
+	lines    []resultLine
 }
 
-func (r *report) add(o check.Outcome, lines ...string) {
+func (r *report) add(o check.Outcome, lines ...resultLine) {
 	r.outcomes = append(r.outcomes, o)
 	r.lines = append(r.lines, lines...)
 }
 
 // note adds lines that carry no outcome of their own (AN-SKIP, N-FMT).
-func (r *report) note(lines ...string) {
+func (r *report) note(lines ...resultLine) {
 	r.lines = append(r.lines, lines...)
 }
 
@@ -105,30 +152,60 @@ func verdict(outcomes []check.Outcome) (text, colour string, code int) {
 // exit status. Only the verdict is coloured, and only on a terminal.
 //
 // The verdict is written again as the last line (spec 6.1 item 2), after
-// everything else: whatever the lines between hold, and however a terminal
-// scrolls them, the line left at the bottom of the screen is the tool's
-// verdict.
+// everything else: whatever text that came in the lines between hold, and
+// however a terminal scrolls them, the line left at the bottom of the screen
+// is the tool's verdict. It is written once, as the first line, only when
+// everything the user sees on the screen was laid out by the tool for a
+// width it knows, and is the tool's own words: the tool is used by hand
+// (byHand: stdin is a terminal); the result goes to a terminal whose width
+// is known (l.ownCols above 0), and so do the prompts and the echo
+// (errLayout.ownCols above 0: on stderr of no known width the echo is laid
+// out for 80 columns, and a narrower window folds it); and every line of
+// the result is the tool's own (none was made where values are laid out).
+// If any of these does not hold, it is written again.
 //
-// On a terminal narrower than 80 columns (narrow) a fixed note follows the
+// On a terminal narrower than 80 columns (l.narrow) a fixed note follows the
 // first verdict (spec 6.7 item 2): there the terminal folds the long lines,
-// and the reader is told where the result is.
-func (r *report) print(w io.Writer, colour, narrow bool) int {
+// and the reader is told where the result is: in the first and the last
+// line, or in the first only.
+//
+// The lines of the tool's own words, the note among them, are laid out for
+// the terminal by l.breakOwn; the others are written as they were made. The
+// verdict is short and is never broken.
+func (r *report) print(w io.Writer, colour bool, l, errLayout layout, byHand bool) int {
 	text, c, code := verdict(r.outcomes)
 	if colour {
 		text = c + text + ansiReset
 	}
+	again := !byHand || l.ownCols <= 0 || errLayout.ownCols <= 0
+	for _, line := range r.lines {
+		again = again || !line.own
+	}
 	var b strings.Builder
 	b.WriteString(text)
 	b.WriteByte('\n')
-	if narrow {
-		b.WriteString(narrowNote + "\n")
+	lines := r.lines
+	if l.narrow {
+		note := narrowNote
+		if !again {
+			note = narrowNoteOnce
+		}
+		lines = append(ownLines(note), lines...)
 	}
-	for _, l := range r.lines {
-		b.WriteString(l)
+	for _, line := range lines {
+		rows := []string{line.text}
+		if line.own {
+			rows = l.breakOwn(line.text)
+		}
+		for _, row := range rows {
+			b.WriteString(row)
+			b.WriteByte('\n')
+		}
+	}
+	if again {
+		b.WriteString(text)
 		b.WriteByte('\n')
 	}
-	b.WriteString(text)
-	b.WriteByte('\n')
 	_, _ = io.WriteString(w, b.String())
 	return code
 }
@@ -150,29 +227,29 @@ func isCharDevice(w io.Writer) bool {
 // R-VER, R-ALG and R-KID come from the file, which anyone can write: they
 // are shown and laid out as any text that came in (quote, fitShown). The
 // key ID of R-OK is one of the built-in table's, and the other lines name
-// nothing from the file.
-func receiptLines(res check.ReceiptResult, l layout) []string {
+// nothing from the file: they are the tool's own.
+func receiptLines(res check.ReceiptResult, l layout) []resultLine {
 	r := res.Receipt
 	switch res.Class {
 	case check.ReceiptOK:
 		if res.UsedOverride {
-			return []string{"Receipt: the server signature is valid (key given with --receipt-pubkey)."}
+			return ownLines("Receipt: the server signature is valid (key given with --receipt-pubkey).")
 		}
-		return []string{"Receipt: the server signature is valid (key " + r.KID + ")."}
+		return ownLines("Receipt: the server signature is valid (key " + r.KID + ").")
 	case check.ReceiptBadSignature:
-		return []string{"Receipt: the server signature is NOT valid."}
+		return ownLines("Receipt: the server signature is NOT valid.")
 	case check.ReceiptFieldsDiffer:
-		return []string{"Receipt: the receipt's fields differ from what the server signed (first difference: " + res.FirstDifference + ")."}
+		return ownLines("Receipt: the receipt's fields differ from what the server signed (first difference: " + res.FirstDifference + ").")
 	case check.ReceiptNotReceipt:
-		return []string{"Receipt: this is not a Koinvote receipt file (" + res.Reason + ")."}
+		return ownLines("Receipt: this is not a Koinvote receipt file (" + res.Reason + ").")
 	case check.ReceiptBadVersion:
-		return l.fit("Receipt: unsupported receipt version ", quote(r.Version), "; update this tool (git pull) and build it again.")
+		return laidOutLines(l.fit("Receipt: unsupported receipt version ", quote(r.Version), "; update this tool (git pull) and build it again."))
 	case check.ReceiptBadAlg:
-		return l.fit("Receipt: unsupported signature algorithm ", quote(r.Alg), ".")
+		return laidOutLines(l.fit("Receipt: unsupported signature algorithm ", quote(r.Alg), "."))
 	case check.ReceiptUnknownKID:
-		return l.fit("Receipt: unknown key ID ", quote(r.KID), ". Copy that key from the Koinvote verification page and run again with --receipt-pubkey <key>.")
+		return laidOutLines(l.fit("Receipt: unknown key ID ", quote(r.KID), ". Copy that key from the Koinvote verification page and run again with --receipt-pubkey <key>."))
 	}
-	return []string{"Receipt: this is not a Koinvote receipt file."}
+	return ownLines("Receipt: this is not a Koinvote receipt file.")
 }
 
 // maxReceiptValueRunes is the most characters of a receipt's version,
@@ -201,7 +278,9 @@ func quote(s string) string {
 
 // --- signature lines ------------------------------------------------------------
 
-func signatureLines(r check.SignatureResult, l layout) []string {
+// signatureLines is the signature's line, and its Detail: the line is the
+// tool's own, the Detail laid out as any text that came in.
+func signatureLines(r check.SignatureResult, l layout) []resultLine {
 	var lines []string
 	switch r.Class {
 	case check.ClassOK:
@@ -210,11 +289,11 @@ func signatureLines(r check.SignatureResult, l layout) []string {
 			if r.ValidSigs == 1 {
 				s = ""
 			}
-			return []string{fmt.Sprintf("Signature: valid. This address is a %d-of-%d multisig; the signature contains %d valid signature%s over exactly this plaintext.", r.M, r.N, r.ValidSigs, s)}
+			return ownLines(fmt.Sprintf("Signature: valid. This address is a %d-of-%d multisig; the signature contains %d valid signature%s over exactly this plaintext.", r.M, r.N, r.ValidSigs, s))
 		}
-		return []string{"Signature: valid. It was made with this address's key over exactly this plaintext (" + r.Format + ")."}
+		return ownLines("Signature: valid. It was made with this address's key over exactly this plaintext (" + r.Format + ").")
 	case check.ClassSingleTooLong:
-		return []string{"Signature: NOT valid. It is longer than any signature Koinvote accepts."}
+		return ownLines("Signature: NOT valid. It is longer than any signature Koinvote accepts.")
 	case check.ClassSingleMismatch:
 		lines = []string{"Signature: NOT valid. It was made with another address, or over different text."}
 	case check.ClassSingleInvalid:
@@ -243,14 +322,15 @@ func signatureLines(r check.SignatureResult, l layout) []string {
 	default: // check.ClassMultisigOther
 		lines = []string{"Signature: NOT valid."}
 	}
+	out := ownLines(lines...)
 	if r.Err != nil {
 		// The error text is the copied verifiers'; the single-signature
 		// one names the address given and the address the signature's key
 		// makes (spec 6.6 rule two, place 5). Every Detail goes the one way
 		// text that came in goes, whether it holds any or not.
-		lines = append(lines, l.wrap("  Detail: ", shownValue(r.Err.Error()))...)
+		out = append(out, laidOutLines(l.wrap("  Detail: ", shownValue(r.Err.Error())))...)
 	}
-	return lines
+	return out
 }
 
 // --- input problem lines --------------------------------------------------------
@@ -264,8 +344,8 @@ func tooLongLine(name string) string {
 // cannotReadLines is head and the os package's error. The error names the
 // file, which was given on the command line: it is shown as any text that
 // came in (spec 6.6 rule two, place 6).
-func cannotReadLines(head string, err error, l layout) []string {
-	return l.fit(head, shownValue(err.Error()), "")
+func cannotReadLines(head string, err error, l layout) []resultLine {
+	return laidOutLines(l.fit(head, shownValue(err.Error()), ""))
 }
 
 func signatureCutLine(k int) string {
@@ -342,38 +422,42 @@ func preimageNoLines(got, named [32]byte) []string {
 //
 // Each value goes through wrapShown: one that takes more than 60 columns is
 // broken by the tool, so that no row of an 80-column terminal starts with
-// the value's own text.
-func preimageOKLines(r check.PreimageResult, notShown string, l layout) []string {
-	lines := []string{"Answer: matches. The SHA-256 of the preimage (" + hex.EncodeToString(r.SHA256[:]) + ") is the one in the plaintext."}
+// the value's own text. The lines of the values, " (option N)" after the
+// answer's included, are laid out there and nowhere else; the lines around
+// them are the tool's own.
+func preimageOKLines(r check.PreimageResult, notShown string, l layout) []resultLine {
+	lines := ownLines("Answer: matches. The SHA-256 of the preimage (" + hex.EncodeToString(r.SHA256[:]) + ") is the one in the plaintext.")
 	if notShown != "" {
-		return append(lines, "  The question and answer are not shown: "+notShown)
+		return append(lines, ownLines("  The question and answer are not shown: "+notShown)...)
 	}
 	q := r.Question
-	lines = append(lines, "  Question, as signed:")
-	lines = append(lines, l.wrap("    title: ", shownValue(q.Title))...)
-	lines = append(lines, l.wrap("    description: ", shownValue(q.Description))...)
-	lines = append(lines, l.wrap("    type: ", shownValue(q.Type))...)
+	lines = append(lines, ownLines("  Question, as signed:")...)
+	var values []string
+	values = append(values, l.wrap("    title: ", shownValue(q.Title))...)
+	values = append(values, l.wrap("    description: ", shownValue(q.Description))...)
+	values = append(values, l.wrap("    type: ", shownValue(q.Type))...)
 	which := 0
 	for i, o := range q.Options {
-		lines = append(lines, l.wrap(fmt.Sprintf("    option %d: ", i+1), shownValue(o))...)
+		values = append(values, l.wrap(fmt.Sprintf("    option %d: ", i+1), shownValue(o))...)
 		if o == r.Answer && which == 0 {
 			which = i + 1
 		}
 	}
-	lines = append(lines, l.wrap("    answer: ", shownValue(r.Answer))...)
+	values = append(values, l.wrap("    answer: ", shownValue(r.Answer))...)
 	// The options are distinct (CheckCanonicalLine), so the number names
 	// the one option the answer is, even when two look the same. It goes
 	// after the answer's last line, or on a continuation line of its own
 	// when the line would be wider than 80 columns with it (spec 6.6).
 	if q.Type == replytext.TypeSingle && which > 0 {
 		n := fmt.Sprintf("(option %d)", which)
-		if last := lines[len(lines)-1]; displayWidth(last+" "+n) <= l.lineCols {
-			lines[len(lines)-1] = last + " " + n
+		if last := values[len(values)-1]; displayWidth(last+" "+n) <= l.lineCols {
+			values[len(values)-1] = last + " " + n
 		} else {
-			lines = append(lines, continuationPrefix+n)
+			values = append(values, continuationPrefix+n)
 		}
 	}
-	return append(lines, "  Compare these with the event page: this tool does not connect to the site.")
+	lines = append(lines, laidOutLines(values)...)
+	return append(lines, ownLines("  Compare these with the event page: this tool does not connect to the site.")...)
 }
 
 // shownValue writes s as the line writes a string (answer v2 spec 3.2): in
