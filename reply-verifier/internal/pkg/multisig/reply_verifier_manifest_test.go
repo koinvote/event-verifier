@@ -3,9 +3,10 @@ package multisig
 // The drift alarm for reply-verifier (reply-verifier spec §4.4).
 //
 // github.com/koinvote/event-verifier carries, under reply-verifier/,
-// byte-for-byte copies of every file under internal/pkg/multisig and
-// internal/pkg/signature - code, tests and testdata - so that a reply's
-// signature can be checked by the same code that accepted it. Two copies
+// byte-for-byte copies of every file under internal/pkg/multisig,
+// internal/pkg/signature and internal/pkg/replytext - code, tests and
+// testdata - so that a reply's signature, its plaintext and the answer hash
+// in it can be checked by the same code that accepted them. Copies
 // maintained by hand drift, and nothing else in either repository would
 // notice.
 //
@@ -61,14 +62,15 @@ const (
 )
 
 // rvmCopiedDirs are copied whole, recursively.
-var rvmCopiedDirs = []string{"internal/pkg/multisig", "internal/pkg/signature"}
+var rvmCopiedDirs = []string{"internal/pkg/multisig", "internal/pkg/signature", "internal/pkg/replytext"}
 
 // rvmAllowedKoinvoteImports are the packages of this module that exist in
-// reply-verifier: the two copied ones, and internal/config, which there is a
+// reply-verifier: the copied ones, and internal/config, which there is a
 // stub declaring only the types the copies read.
 var rvmAllowedKoinvoteImports = map[string]bool{
 	"koinvote/internal/config":        true,
 	"koinvote/internal/pkg/multisig":  true,
+	"koinvote/internal/pkg/replytext": true,
 	"koinvote/internal/pkg/signature": true,
 }
 
@@ -122,9 +124,9 @@ func TestReplyVerifierManifest(t *testing.T) {
 		t.Fatalf(`the files reply-verifier copies no longer match %s.
 
 github.com/koinvote/event-verifier carries byte-for-byte copies of every file
-under internal/pkg/multisig and internal/pkg/signature (tests and testdata
-included) in reply-verifier/, and builds them against the module versions
-recorded in this manifest. What differs from the manifest:
+under internal/pkg/multisig, internal/pkg/signature and internal/pkg/replytext
+(tests and testdata included) in reply-verifier/, and builds them against the
+module versions recorded in this manifest. What differs from the manifest:
 
 %s
 In the Koinvote backend - a change here is fine on purpose and a problem by
@@ -192,13 +194,15 @@ func rvmBuild(t *testing.T) []byte {
 
 %s
 
-github.com/koinvote/event-verifier copies internal/pkg/multisig and
-internal/pkg/signature byte for byte and nothing else from this module, apart
-from a stub of internal/config that declares only the types the copies read.
-So a copied file may import only these koinvote packages:
+github.com/koinvote/event-verifier copies internal/pkg/multisig,
+internal/pkg/signature and internal/pkg/replytext byte for byte and nothing
+else from this module, apart from a stub of internal/config that declares only
+the types the copies read. So a copied file may import only these koinvote
+packages:
 
   koinvote/internal/config
   koinvote/internal/pkg/multisig
+  koinvote/internal/pkg/replytext
   koinvote/internal/pkg/signature
 
 reply-verifier cannot copy any other, and its copies would stop compiling.

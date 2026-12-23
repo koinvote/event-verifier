@@ -1,15 +1,28 @@
 # Reply Verifier
 
-Version: 1.1.0
+Version: 1.2.0
 
 `verify-reply` checks the Bitcoin signature of a Koinvote reply: that the
 reply's plaintext was signed by the key of the address that replied, or, for a
 multisig address, by as many of its keys as it requires. It checks
 single-signature and multisig replies with the same code the Koinvote backend
-uses to accept them. If you give it the answer's original text, it also checks
-that the SHA-256 written in the plaintext is the hash of that answer. Given a
-receipt file, it checks the server's signature on the receipt and the reply
-signature inside it.
+uses to accept them. It also checks the answer the plaintext names, if you
+give it what that answer was made from. A reply plaintext comes in one of two
+formats, and the tool says which:
+
+- the first format names the answer by the SHA-256 of the answer's original
+  text, which you can give it;
+- the second format, from 1.2.0, names the answer together with the question
+  it answers: the SHA-256 of one line holding the event's title, description,
+  type, options and the answer. Give it that line (the SHA-256 preimage) and
+  it checks the line and prints the question it binds.
+
+Given a receipt file, it checks the server's signature on the receipt and the
+reply signature inside it.
+
+The first line and the last line of what it prints are the verdict, the
+same sentence twice: read the verdict there, whatever the lines between
+hold.
 
 It works entirely offline: it opens no network connection, looks for no
 updates and sends nothing anywhere.
@@ -36,17 +49,21 @@ into the questions has not been tested in a Windows console.
 
 ## Try it first
 
-Four sample replies are included. Each file holds the four answers, one per
+Eight sample replies are included. Each file holds the four answers, one per
 line:
 
 ```
-./verify-reply < examples/multisig-2of3.txt     # a 2-of-3 multisig reply (P2WSH)
-./verify-reply < examples/multisig-tr-2of3.txt  # a 2-of-3 multisig reply (P2TR, multi_a)
-./verify-reply < examples/multisig-15of15.txt   # a 15-of-15 multisig reply, the longest signature
-./verify-reply < examples/single-bip137.txt     # a single-signature reply (P2PKH, BIP-137)
+./verify-reply < examples/multisig-2of3.txt       # a 2-of-3 multisig reply (P2WSH)
+./verify-reply < examples/multisig-tr-2of3.txt    # a 2-of-3 multisig reply (P2TR, multi_a)
+./verify-reply < examples/multisig-15of15.txt     # a 15-of-15 multisig reply, the longest signature
+./verify-reply < examples/single-bip137.txt       # a single-signature reply (P2PKH, BIP-137)
+./verify-reply < examples/single-v1-account.txt   # a single-signature reply that also asks to log in (account:login)
+./verify-reply < examples/single-v2.txt           # the second format: a single-choice question
+./verify-reply < examples/single-v2-open.txt      # the second format: an open question, an answer of two lines
+./verify-reply < examples/multisig-v2-2of3.txt    # the second format: a 2-of-3 multisig reply (P2WSH)
 ```
 
-All four must print `Verification passed.` If any does not, the build is
+All eight must print `Verification passed.` If any does not, the build is
 wrong: stop and report it, rather than concluding anything about a reply.
 
 The keys behind these samples are public test keys and their addresses hold
@@ -55,25 +72,118 @@ nothing.
 ## Usage
 
 Run it and paste what it asks for, from the reply card: the address, the
-plaintext and the signature, then the answer's original text, or Enter to
-skip it.
+plaintext and the signature. The fourth question depends on the plaintext's
+format: for the first format it asks for the answer's original text, for the
+second for the SHA-256 preimage. Either can be skipped with Enter.
 
 ```
 $ ./verify-reply
-Bitcoin address: bc1q…
-Plaintext: koinvote.com | type:single | SHA256(85a39ab345d672ff8ca9b9c6876f3adcacf45ee7c1e2dbd2408fd338bd55e07e) | 01JGOLDEN00000000000000001 | 1765000000 | a1B2c3D4e5
-Signature: ful…
+Bitcoin address: bc1qc6pqvurhmcpgkvw6k2e3dhexhyegg6yy8w3g6xptxmgtnd8mjaqstvtr22
+Plaintext: koinvote.com | type:single | SHA256(85a39ab345d67 … (156 characters)
+Signature: fulAAAAAAABAYkPn5tkTJeyiI/A+yTxOLFniCqnK86Rf7P/Xg … (427 characters)
 Answer text (optional, press Enter to skip): Yes
 
 Verification passed.
 Signature: valid. This address is a 2-of-3 multisig; the signature contains 2 valid signatures over exactly this plaintext.
+Plaintext: a Koinvote reply in the first format: it names the answer by the answer's own SHA-256.
 Answer: matches. Its SHA-256 (85a39ab345d672ff8ca9b9c6876f3adcacf45ee7c1e2dbd2408fd338bd55e07e) is the one in the plaintext.
+Verification passed.
 ```
 
-White space before and after each line you type is removed. Enter on an
-empty line asks the same question again, except for the answer, which is
-optional. Ctrl-C cancels. With input redirected from a file or a pipe, the
-tool asks nothing and reads one line per question.
+Each answer you paste stays on its question's row. A line longer than the
+row holds is read whole; once you press Enter the row shows its start and,
+after `…`, its length: the number of characters the tool read, which you can
+compare with what you copied (the plaintext above is 156 characters, the
+signature 427). While you type past the end of the row, it shows `…` and the
+end of the line instead, so that what you type last stays in sight.
+
+For a second-format plaintext the fourth question is
+
+```
+SHA-256 preimage (optional, press Enter to skip):
+```
+
+Paste the line from the reply's plaintext page, copied with its copy button.
+It starts with `{"v":"koinvote-answer-v2",` and is one line however long the
+question is. The result then shows the question the line binds, for you to
+compare with the event page:
+
+```
+Verification passed.
+Signature: valid. It was made with this address's key over exactly this plaintext (BIP-137).
+Plaintext: a Koinvote reply in the second format: it names the answer together with the question it answers.
+Answer: matches. The SHA-256 of the preimage (5a18fc8db8f2b30029990f7912284322d1b598759820b30ed88a963919bb75d6) is the one in the plaintext.
+  Question, as signed:
+    title: "Is this the sample reply of the second format?"
+    description: "A sample for reply-verifier, signed with a public test key."
+    type: "single"
+    option 1: "Yes"
+    option 2: "No"
+    answer: "Yes" (option 1)
+  Compare these with the event page: this tool does not connect to the site.
+Verification passed.
+```
+
+The title, description and options are written by whoever created the event,
+so the tool shows them in a way their text cannot pass for its own lines:
+
+- The question is shown only when the reply's signature (and the receipt,
+  with `--receipt`) verified. Otherwise the `Answer:` line says whether the
+  line matches, and a line in place of the question says it is not shown.
+- The verdict is printed again as the last line, so the line left at the
+  bottom of the screen is always the tool's.
+- Each value is shown as the line writes it: in quotes, with its escapes
+  kept (a line break is `\n`, a quote `\"`). A value longer than one line
+  holds is broken by the tool, and each further line of it starts with
+  `        | `. The tool counts each printable ASCII character as one column
+  and every other character as two, which is as wide as any terminal draws
+  one, and keeps such a value within the first 80 columns of every line it
+  is on, so counted. A terminal 80 columns wide or wider therefore never
+  folds a value's text to the start of a row.
+- Characters that cannot be seen, that look like nothing or like a space, or
+  that reorder the text around them are shown as `\u{XXXX}` (for example
+  `\u{200B}`, `\u{202E}`, `\u{3000}`), and so is a space at the start or the
+  end of a value or next to another space (`\u{20}`), and a combining mark
+  that starts a value. The hash is of the line as given.
+
+In a window narrower than 80 columns the tool, when it can find the
+window's width W, breaks values into lines of at most W - 20 columns (20 at
+least) that end within W columns, keeps the echo within W - 1 columns, and
+prints this line right after the verdict:
+
+```
+Note: this window is narrower than 80 columns, so long lines wrap. The first and the last line are the result.
+```
+
+The tool's own lines are then folded by the window, but in a window of 20
+columns or more a value's text still cannot start a row. In a window narrower than a question's prompt, what you
+paste there is not shown at all; after Enter only its length is. When the width cannot be found, lines are laid out for 80
+columns, and in a narrower window a value's text may then start a row: read
+such a result in a wider window. The result is laid out for the window it is
+printed to, the questions and what you paste for the window of the prompts,
+each as it was when the tool started.
+
+Every other text the tool did not write itself is shown the same way: in
+quotes, with the same escapes, and on lines of its own when it does not fit
+the line it is named on. That is the receipt's version, algorithm and key ID
+when the tool does not accept them, the address and plaintext a receipt
+holds, shown before the question in receipt mode, the reason under a
+signature that is not valid (`Detail:`, which may name addresses), a file
+name in the message for a file that cannot be read, and what was typed on
+the command line in a message about a mistake there.
+
+While you paste, characters that cannot be seen, or that a terminal could
+take as a control, are shown as `?`; what is read is not changed. A line
+longer than its prompt's row holds is read whole, and shown on that one row
+as described above, as in `… (729 characters)`.
+
+White space before and after each line you type is removed, except for the
+preimage, which is taken as it is. Enter on an empty line asks the same
+question again, except for the fourth, which is optional. Ctrl-C cancels.
+With input redirected from a file or a pipe, the tool asks nothing and reads
+one line per question: the first four lines, or fewer when a file flag or a
+receipt stands for some of the questions. Anything after them is not used,
+and the tool prints its result as soon as it has the lines it needs.
 
 Flags:
 
@@ -82,20 +192,36 @@ Flags:
 - `--answer-file <file>` reads the answer's text from a file instead of
   asking for it: an answer with line breaks cannot be typed on one line.
   Windows line endings (CR LF) are read as LF, which is what the site sends.
+  For a first-format plaintext only.
+- `--preimage-file <file>`
+  reads the SHA-256 preimage line from a file, byte for byte, instead of
+  asking for it. Only a UTF-8 byte order mark at the start and one line
+  break at the end of the file are dropped (LF or CR LF); nothing else is
+  changed or trimmed. For a
+  second-format plaintext only, and not together with `--answer-file`. Use it
+  whenever the line holds unusual characters: in a terminal the delete key
+  sends the same byte as the character U+007F, so a line holding it cannot
+  be pasted as it is, and invisible characters may be lost when a line is
+  selected and copied by hand. The tool says to use it when a pasted line
+  does not match.
 - `--receipt <file>` checks a receipt file downloaded after replying (see
   [Receipts](#receipts)). The address, plaintext and signature are taken
-  from the receipt; only the answer is asked for.
+  from the receipt; only the fourth question is asked: the answer's text,
+  or for a second-format plaintext the SHA-256 preimage.
 - `--receipt-pubkey <key>` with `--receipt`: the server's public key
   (Base64) to check the receipt with, instead of the built-in list.
 - `--version` prints the version and the backend commit its checks come from.
 
 The files may be up to 65,536 bytes; a UTF-8 byte order mark at the start is
-ignored.
+ignored. For `--preimage-file` the 65,536 bytes are of the preimage itself,
+without the byte order mark and the final line break. A pasted preimage may
+be up to 65,536 bytes too; it is not held to the 4,096 characters of the
+other lines (see [Long signatures](#long-signatures)).
 
 ## Output and exit status
 
-The first line is the verdict, and the lines under it say what each check
-found.
+The first line is the verdict, the lines under it say what each check
+found, and the last line is the verdict again.
 
 | Verdict | Meaning | Exit status |
 |---|---|---|
@@ -108,21 +234,46 @@ cancelled with Ctrl-C, and with 143 or 129 when terminated or hung up while
 asking.
 
 When a signature is not valid, a `Detail:` line under it gives the reason the
-verification code returned.
+verification code returned, in quotes and written as other text that came in
+is: the reason may name addresses, the one given and the one the signature's
+key makes. A long reason goes on over further lines that start with
+`        | `.
 
-An answer left empty is not checked (`Answer: not checked.`), and the verdict
-is about the signature alone. An answer that does not match fails the
-verification: enter the answer exactly as it was written, in its original
+For a Koinvote reply plaintext, a `Plaintext:` line says which of the two
+formats it is in, and whether it also asks to log in with the address
+(`account:login`) or to add the address to the signer's account
+(`account:bind`). It is information only and does not change the verdict.
+
+An answer or preimage left empty is not checked (`Answer: not checked.`), and
+the verdict is about the signature alone. An answer that does not match fails
+the verification: enter the answer exactly as it was written, in its original
 language. If the reply page shows a translation, switch to the original
-first.
+first. A preimage fails when its SHA-256 is not the one in the plaintext, and
+also when it is not written exactly the way Koinvote writes that line, even if
+its SHA-256 matches; the tool then says what is wrong with it.
 
 ## What "passed" means
 
 The signature was made with the key of this address (for a multisig address,
-with as many of its keys as it requires) over exactly this plaintext. If the
-answer matched, the hash in the plaintext is the SHA-256 of the answer you
-entered: for a single-choice event the option's text, for an open-ended event
-the answer without leading or trailing white space.
+with as many of its keys as it requires) over exactly this plaintext.
+
+If the answer was checked:
+
+- **First format**: the hash in the plaintext is the SHA-256 of the answer you
+  entered: for a single-choice event the option's text, for an open-ended
+  event the answer without leading or trailing white space. The plaintext does
+  not say which question the answer was for.
+- **Second format**: the hash in the plaintext is the SHA-256 of the line you
+  gave, and that line is the one way Koinvote writes a question and its
+  answer, holding exactly the title, description, type, options and answer
+  the tool prints. So the signature covers that question and that answer,
+  and no other.
+
+The tool works offline and cannot see the event: whether the printed question
+is the event's is for you to check, by comparing it with the event page. For
+the same reason it does not know which of the two formats the event uses: a
+reply in the first format passes even for an event that uses the second,
+though the site does not accept such a reply.
 
 It does not check anything else, in particular not:
 
@@ -134,9 +285,10 @@ It does not check anything else, in particular not:
 - the limit on replies per day;
 - whether the server received the reply. A receipt shows that.
 
-A plaintext that is not in the Koinvote format
-(`koinvote.com | type:… | SHA256(…) | …`) can still have a valid signature;
-the tool then says so and cannot check an answer against it.
+A plaintext that is in neither Koinvote format
+(`koinvote.com | type:single | SHA256(…) | …`, or
+`koinvote.com | type:reply | answer:SHA256(…) | …`) can still have a valid
+signature; the tool then says so and cannot check an answer against it.
 
 ## Accepted signatures
 
@@ -200,22 +352,49 @@ verification page lists.
 ## Where the rules come from
 
 `internal/pkg/multisig` and `internal/pkg/signature` are byte-for-byte copies
-of the Koinvote backend's two verification packages, tests and test data
-included, from the backend commit recorded in `BACKEND_COMMIT`. Their tests
-run here as well: the published BIP-322 test vectors, signatures from hardware
-and camera wallets, and the backend's own test vectors. `internal/config` is a
-stand-in that only declares the types those copies read. Do not edit any of
-them by hand.
+of the Koinvote backend's two verification packages, and
+`internal/pkg/replytext` of the package that reads reply plaintexts and writes
+the second format's preimage line, tests and test data included, from the
+backend commit recorded in `BACKEND_COMMIT`. Their tests run here as well: the
+published BIP-322 test vectors, signatures from hardware and camera wallets,
+and the backend's own test vectors, among them the vectors of the second
+format that the site checks against too. `internal/config` is a stand-in that
+only declares the types those copies read. Do not edit any of them by hand.
 
 The rest is this tool's own: `check` (which of the backend's functions to
 call, and what their results mean), `cli` (questions, files and output) and
 `main.go`.
 
+## Changes in 1.2.0
+
+- Plaintexts of the second format are read, and their answer is checked
+  through the SHA-256 preimage (`--preimage-file`, or the fourth question).
+- The output has more lines: a `Plaintext:` line for a Koinvote reply
+  plaintext, and the verdict repeated as the last line.
+- The reason under a signature that is not valid (`Detail:`) is in quotes,
+  written as other text that came in is, and may go on over more than one
+  line.
+- The echo of what you paste or type takes one row only: a long line shows
+  its start and its length once you press Enter, and its end while you
+  type. In a window narrower than 80 columns the output is laid out for it
+  and a `Note:` line says so.
+- Text from a receipt, a file name or the command line is shown in quotes,
+  with the escapes the question's values have, and on lines of its own when
+  it is long. For a receipt's version, algorithm or key ID the tool does not
+  accept, at most 64 characters of it are shown, then `…`. 1.1.0 showed
+  these values as Go writes a quoted string, in full, and the receipt's
+  address and plaintext as they were.
+- A first-format plaintext with an account part (`| account:login` or
+  `| account:bind` at the end) is now read as a Koinvote reply plaintext, and
+  its answer is checked. With an answer given, 1.1.0 said it could not check
+  it and exited with 2; 1.2.0 exits with 0 or 1, as the answer matches or
+  not.
+
 ## For maintainers
 
 - **Sync** with the backend commit the production site runs:
   `scripts/sync-from-backend.sh <backend checkout>`. The checkout must be
-  clean. The script copies the two packages, sets the module versions the
+  clean. The script copies the three packages, sets the module versions the
   backend records, writes `BACKEND_COMMIT`, and builds and tests this module.
   Then raise the version (below) in `main.go` (`toolVersion`) and on this
   README's `Version:` line.

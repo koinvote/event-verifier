@@ -265,6 +265,10 @@ var releases = []struct {
 	// bc1p (taproot script-path) multisig is accepted: MINOR (taproot
 	// multisig spec §3.11).
 	{"1.1.0", "d9b0271430a3a233c1bbe9252aa1ff4c52576414", "488defb658a3ca6dde4cec6fb2f0c2cfaa7792583f98c39e694f485c53448ab0"},
+	// The second plaintext format (type:reply) is read and its answer
+	// checked through the SHA-256 preimage, and v1 plaintexts with an
+	// account part are read: MINOR (spec 5).
+	{"1.2.0", "5c820d9651825397f3855f274886fb4e16f54c05", "8d4ca95b7be7000efdcc79529d7ef6267eff8f522847037260ed40af81d20a1e"},
 }
 
 func parseVersion(t *testing.T, v string) [3]int {
@@ -359,5 +363,132 @@ func TestReadmeExamplesAndTaproot(t *testing.T) {
 	}
 	if bytes.Contains(readme, []byte("addresses are not accepted yet")) {
 		t.Error("README still says multisig bc1p addresses are not accepted")
+	}
+}
+
+// Answer v2 spec 2.6: the README's list of flags names --preimage-file with
+// the sentence the usage text has (spec 6.3 makes the usage text's an
+// imperative; the README's list may keep its own form of the verb).
+func TestReadmeNamesPreimageFile(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"`--preimage-file <file>`", "the SHA-256 preimage line from a file, byte for byte"} {
+		if !bytes.Contains(readme, []byte(want)) {
+			t.Errorf("README does not contain %q", want)
+		}
+	}
+}
+
+// Answer v2 spec 6.1 item 2 and 6.3: the README says the verdict is the
+// first and the last line, and its first-format example shows the
+// Plaintext line and the verdict again at the end.
+func TestReadmeOutputExample(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"Signature: valid. This address is a 2-of-3 multisig; the signature contains 2 valid signatures over exactly this plaintext.\n" +
+			"Plaintext: a Koinvote reply in the first format: it names the answer by the answer's own SHA-256.\n" +
+			"Answer: matches. Its SHA-256 (85a39ab345d672ff8ca9b9c6876f3adcacf45ee7c1e2dbd2408fd338bd55e07e) is the one in the plaintext.\n" +
+			"Verification passed.\n",
+	} {
+		if !bytes.Contains(readme, []byte(want)) {
+			t.Errorf("README does not contain %q", want)
+		}
+	}
+	if !bytes.Contains(bytes.ToLower(readme), []byte("last line")) {
+		t.Error("README does not say that the last line is the verdict too")
+	}
+}
+
+// Answer v2 spec 6.5 and 6.6: the README says that with input from a file or
+// a pipe only the lines needed are read and the rest is not used, and no
+// longer promises a note about the rest.
+func TestReadmePipeModeReadsOnlyWhatItNeeds(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, gone := range []string{"more input followed", "Anything after them is not read"} {
+		if bytes.Contains(readme, []byte(gone)) {
+			t.Errorf("README still says %q", gone)
+		}
+	}
+	if !bytes.Contains(bytes.ToLower(readme), []byte("not used")) {
+		t.Error("README does not say that input after the lines the tool needs is not used")
+	}
+}
+
+// Answer v2 spec 6.6: the README's changes in 1.2.0 tell that the values a
+// receipt names (version, algorithm, key ID) are shown another way.
+func TestReadmeChangesNameReceiptValues(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, changes, ok := bytes.Cut(readme, []byte("## Changes in 1.2.0"))
+	if !ok {
+		t.Fatal("README has no Changes in 1.2.0")
+	}
+	if i := bytes.Index(changes, []byte("\n## ")); i >= 0 {
+		changes = changes[:i]
+	}
+	lower := bytes.ToLower(changes)
+	if !bytes.Contains(lower, []byte("receipt")) || !(bytes.Contains(lower, []byte("version")) || bytes.Contains(lower, []byte("key id"))) {
+		t.Errorf("Changes in 1.2.0 do not mention how a receipt's version or key ID is shown:\n%s", changes)
+	}
+}
+
+// Answer v2 spec 6.7 item 3: the README gives the Note printed on a
+// narrow terminal, word for word, tells how long lines typed are shown
+// (" … (N characters)"), and its changes in 1.2.0 name the Detail lines and
+// the echo.
+func TestReadmeNarrowTerminalAndEcho(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flat := strings.Join(strings.Fields(string(readme)), " ")
+	note := "Note: this window is narrower than 80 columns, so long lines wrap. The first and the last line are the result."
+	if !strings.Contains(flat, note) {
+		t.Errorf("README does not give the Note %q", note)
+	}
+	if !strings.Contains(flat, " characters)") || !strings.Contains(flat, "… (") {
+		t.Error(`README does not show how a long line typed is told (" … (N characters)")`)
+	}
+	_, changes, ok := strings.Cut(string(readme), "## Changes in 1.2.0")
+	if !ok {
+		t.Fatal("README has no Changes in 1.2.0")
+	}
+	if i := strings.Index(changes, "\n## "); i >= 0 {
+		changes = changes[:i]
+	}
+	if !strings.Contains(changes, "Detail:") || !strings.Contains(strings.ToLower(changes), "echo") {
+		t.Errorf("Changes in 1.2.0 do not name the Detail line and the echo:\n%s", changes)
+	}
+}
+
+// Answer v2 spec 6.8 item 3: where the README says a value's text cannot
+// start a row (or be folded to the start of one), it says so for windows
+// of 20 columns or more.
+func TestReadmeNamesTheTwentyColumns(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flat := strings.Join(strings.Fields(string(readme)), " ")
+	found := false
+	for _, s := range strings.Split(flat, ". ") {
+		claim := strings.Contains(s, "start a row") || strings.Contains(s, "start of a row")
+		negated := strings.Contains(s, "cannot") || strings.Contains(s, "never") || strings.Contains(s, "not ")
+		if claim && negated && strings.Contains(s, "20") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("README says a value's text cannot start a row without saying the window must be 20 columns or more")
 	}
 }

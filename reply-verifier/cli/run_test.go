@@ -33,12 +33,14 @@ func TestRunSpecExamples(t *testing.T) {
 	expect(t, "2-of-3, answer Yes", got,
 		"Verification passed.\n"+
 			"Signature: valid. This address is a 2-of-3 multisig; the signature contains 2 valid signatures over exactly this plaintext.\n"+
+			"Plaintext: a Koinvote reply in the first format: it names the answer by the answer's own SHA-256.\n"+
 			"Answer: matches. Its SHA-256 (85a39ab345d672ff8ca9b9c6876f3adcacf45ee7c1e2dbd2408fd338bd55e07e) is the one in the plaintext.\n", 0)
 
 	got = run(t, nil, lines(r.Address, r.Plaintext, r.Full, "No"))
 	expect(t, "2-of-3, answer No", got,
 		"Verification failed.\n"+
 			"Signature: valid. This address is a 2-of-3 multisig; the signature contains 2 valid signatures over exactly this plaintext.\n"+
+			"Plaintext: a Koinvote reply in the first format: it names the answer by the answer's own SHA-256.\n"+
 			"Answer: does NOT match. Its SHA-256 is 1ea442a134b2a184bd5d40104401f2a37fbc09ccf3f4bc9da161c6099be3691d; the plaintext names 85a39ab345d672ff8ca9b9c6876f3adcacf45ee7c1e2dbd2408fd338bd55e07e.\n"+
 			"  Enter the answer exactly as written in its original language; if the page shows a translation, switch to the original first.\n", 1)
 
@@ -46,6 +48,7 @@ func TestRunSpecExamples(t *testing.T) {
 	expect(t, "single BIP-137, no answer", got,
 		"Verification passed.\n"+
 			"Signature: valid. It was made with this address's key over exactly this plaintext (BIP-137).\n"+
+			"Plaintext: a Koinvote reply in the first format: it names the answer by the answer's own SHA-256.\n"+
 			"Answer: not checked.\n", 0)
 
 	cut := ("ful" + strings.Repeat("A", 4096))[:4096]
@@ -70,7 +73,7 @@ func TestRunEverySignatureLine(t *testing.T) {
 		expect(t, "P2WPKH simple", run(t, nil, lines(hwAddr, hwMsg, hwSig, "")), v0+ssOK("BIP-322")+anSkip+nFmt, 0)
 	})
 	t.Run("S-SS-OK BIP-137 P2TR", func(t *testing.T) {
-		expect(t, "krux-86", run(t, nil, lines(k86.Address, k86.Message, k86.Signature, "")), v0+ssOK("BIP-137")+anSkip, 0)
+		expect(t, "krux-86", run(t, nil, lines(k86.Address, k86.Message, k86.Signature, "")), v0+ssOK("BIP-137")+pV1+anSkip, 0)
 	})
 	t.Run("S-SS-MISMATCH", func(t *testing.T) {
 		err := singleErr(t, c44.Address, k44.Message, k44.Signature)
@@ -78,17 +81,17 @@ func TestRunEverySignatureLine(t *testing.T) {
 			t.Fatalf("case is not an address mismatch: %v", err)
 		}
 		expect(t, "krux-44 signature, coldcard-44 address", run(t, nil, lines(c44.Address, k44.Message, k44.Signature, "")),
-			v1+ssMismatch+detail(err)+anSkip, 1)
+			v1+ssMismatch+detail(err)+pV1+anSkip, 1)
 	})
 	t.Run("S-SS-INVALID", func(t *testing.T) {
 		err := singleErr(t, k44.Address, k44.Message, "not-a-signature")
-		expect(t, "not base64", run(t, nil, lines(k44.Address, k44.Message, "not-a-signature", "")), v1+ssInvalid+detail(err)+anSkip, 1)
+		expect(t, "not base64", run(t, nil, lines(k44.Address, k44.Message, "not-a-signature", "")), v1+ssInvalid+detail(err)+pV1+anSkip, 1)
 
 		err = singleErr(t, r.Address, k84.Message, k84.Signature)
-		expect(t, "single signature for a P2WSH address", run(t, nil, lines(r.Address, k84.Message, k84.Signature, "")), v1+ssInvalid+detail(err)+anSkip, 1)
+		expect(t, "single signature for a P2WSH address", run(t, nil, lines(r.Address, k84.Message, k84.Signature, "")), v1+ssInvalid+detail(err)+pV1+anSkip, 1)
 	})
 	t.Run("S-SS-LONG", func(t *testing.T) {
-		expect(t, "1,025 characters", run(t, nil, lines(k44.Address, k44.Message, strings.Repeat("A", 1025), "")), v1+ssLong+anSkip, 1)
+		expect(t, "1,025 characters", run(t, nil, lines(k44.Address, k44.Message, strings.Repeat("A", 1025), "")), v1+ssLong+pV1+anSkip, 1)
 	})
 	t.Run("S-MS-TREZOR", func(t *testing.T) {
 		c := trezorFull(t)
@@ -106,7 +109,7 @@ func TestRunEverySignatureLine(t *testing.T) {
 		// not.
 		for _, a := range []string{k84.Address, k44.Address} {
 			_, err := fullErr(t, a, r.Plaintext, r.Full, multisig.ErrUnsupportedScriptType)
-			expect(t, "full signature, address "+a, run(t, nil, lines(a, r.Plaintext, r.Full, "")), v1+msType+detail(err)+anSkip, 1)
+			expect(t, "full signature, address "+a, run(t, nil, lines(a, r.Plaintext, r.Full, "")), v1+msType+detail(err)+pV1+anSkip, 1)
 		}
 	})
 	t.Run("S-MS-ADDR", func(t *testing.T) {
@@ -114,12 +117,12 @@ func TestRunEverySignatureLine(t *testing.T) {
 		script := mustHex(t, other.ScriptHex)
 		full := editFull(t, r.Full, func(w wire.TxWitness) wire.TxWitness { w[3] = script; return w })
 		_, err := fullErr(t, r.Address, r.Plaintext, full, multisig.ErrAddressMismatch)
-		expect(t, "another wallet's template", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msAddr+detail(err)+anSkip, 1)
+		expect(t, "another wallet's template", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msAddr+detail(err)+pV1+anSkip, 1)
 	})
 	t.Run("S-MS-TEMPLATE", func(t *testing.T) {
 		full := editFull(t, r.Full, func(w wire.TxWitness) wire.TxWitness { w[3][len(w[3])-2] = 0x52; return w })
 		_, err := fullErr(t, r.Address, r.Plaintext, full, multisig.ErrTemplateInvalid)
-		expect(t, "OP_2 for OP_3", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msTemplate+detail(err)+anSkip, 1)
+		expect(t, "OP_2 for OP_3", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msTemplate+detail(err)+pV1+anSkip, 1)
 	})
 	t.Run("S-MS-FEW", func(t *testing.T) {
 		full := editFull(t, r.Full, func(w wire.TxWitness) wire.TxWitness { return wire.TxWitness{w[0], w[1], w[3]} })
@@ -128,7 +131,7 @@ func TestRunEverySignatureLine(t *testing.T) {
 			t.Fatalf("FullResult %+v", res)
 		}
 		expect(t, "one of two signatures", run(t, nil, lines(r.Address, r.Plaintext, full, "Yes")),
-			v1+"Signature: NOT valid. It does not contain the 2 signatures this 2-of-3 multisig requires.\n"+detail(err)+anOK(r.AnswerHash), 1)
+			v1+"Signature: NOT valid. It does not contain the 2 signatures this 2-of-3 multisig requires.\n"+detail(err)+pV1+anOK(r.AnswerHash), 1)
 		if msFew(2, 3) != "Signature: NOT valid. It does not contain the 2 signatures this 2-of-3 multisig requires.\n" {
 			t.Fatal("msFew")
 		}
@@ -136,11 +139,11 @@ func TestRunEverySignatureLine(t *testing.T) {
 	t.Run("S-MS-STRICT", func(t *testing.T) {
 		full := editFull(t, r.Full, func(w wire.TxWitness) wire.TxWitness { w[1][len(w[1])-1] = 0x02; return w })
 		_, err := fullErr(t, r.Address, r.Plaintext, full, multisig.ErrSignatureNotStrict)
-		expect(t, "sighash 0x02", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msStrict+detail(err)+anSkip, 1)
+		expect(t, "sighash 0x02", run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msStrict+detail(err)+pV1+anSkip, 1)
 	})
 	t.Run("S-MS-INVALID", func(t *testing.T) {
 		_, err := fullErr(t, r.Address, open.Plaintext, r.Full, multisig.ErrSignatureInvalid)
-		expect(t, "another reply's plaintext", run(t, nil, lines(r.Address, open.Plaintext, r.Full, "")), v1+msInvalid+detail(err)+anSkip, 1)
+		expect(t, "another reply's plaintext", run(t, nil, lines(r.Address, open.Plaintext, r.Full, "")), v1+msInvalid+detail(err)+pV1+anSkip, 1)
 	})
 	t.Run("S-MS-MALFORMED", func(t *testing.T) {
 		// SPEC-AMBIGUITY: S-MS-MALFORMED has a hint line and, like every
@@ -149,7 +152,7 @@ func TestRunEverySignatureLine(t *testing.T) {
 		// text and the Detail line comes after it.
 		for i, full := range []string{"fulAAAA", "ful!", editFull(t, r.Full, func(w wire.TxWitness) wire.TxWitness { return wire.TxWitness{w[0], w[1], w[2], w[2], w[3]} })} {
 			_, err := fullErr(t, r.Address, r.Plaintext, full, multisig.ErrMalformedSignature)
-			expect(t, fmt.Sprintf("malformed #%d", i), run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msMalformed+msMalformedTip+detail(err)+anSkip, 1)
+			expect(t, fmt.Sprintf("malformed #%d", i), run(t, nil, lines(r.Address, r.Plaintext, full, "")), v1+msMalformed+msMalformedTip+detail(err)+pV1+anSkip, 1)
 		}
 	})
 	// S-MS-OTHER is not reachable through the CLI: VerifyFull's only errors
@@ -161,13 +164,13 @@ func TestRunEverySignatureLine(t *testing.T) {
 	})
 
 	t.Run("AN-OK open", func(t *testing.T) {
-		expect(t, "open answer", run(t, nil, lines(open.Address, open.Plaintext, open.Full, open.Answer)), v0+msOK(2, 3, 2)+anOK(open.AnswerHash), 0)
+		expect(t, "open answer", run(t, nil, lines(open.Address, open.Plaintext, open.Full, open.Answer)), v0+msOK(2, 3, 2)+pV1+anOK(open.AnswerHash), 0)
 	})
 	t.Run("AN-NO single", func(t *testing.T) {
-		expect(t, "single, wrong", run(t, nil, lines(r.Address, r.Plaintext, r.Full, "Yes!")), v1+msOK(2, 3, 2)+anNO(sha("Yes!"), r.AnswerHash, false), 1)
+		expect(t, "single, wrong", run(t, nil, lines(r.Address, r.Plaintext, r.Full, "Yes!")), v1+msOK(2, 3, 2)+pV1+anNO(sha("Yes!"), r.AnswerHash, false), 1)
 	})
 	t.Run("AN-NO open", func(t *testing.T) {
-		expect(t, "open, wrong", run(t, nil, lines(open.Address, open.Plaintext, open.Full, "multisig")), v1+msOK(2, 3, 2)+anNO(sha("multisig"), open.AnswerHash, true), 1)
+		expect(t, "open, wrong", run(t, nil, lines(open.Address, open.Plaintext, open.Full, "multisig")), v1+msOK(2, 3, 2)+pV1+anNO(sha("multisig"), open.AnswerHash, true), 1)
 	})
 	t.Run("AN-FMT and N-FMT", func(t *testing.T) {
 		expect(t, "no answer", run(t, nil, lines(hwAddr, hwMsg, hwSig, "")), v0+ssOK("BIP-322")+anSkip+nFmt, 0)
@@ -178,7 +181,7 @@ func TestRunEverySignatureLine(t *testing.T) {
 	})
 	t.Run("NotValid signature and a matching answer", func(t *testing.T) {
 		_, err := fullErr(t, r.Address, open.Plaintext, r.Full, multisig.ErrSignatureInvalid)
-		expect(t, "V1 wins over a match", run(t, nil, lines(r.Address, open.Plaintext, r.Full, open.Answer)), v1+msInvalid+detail(err)+anOK(open.AnswerHash), 1)
+		expect(t, "V1 wins over a match", run(t, nil, lines(r.Address, open.Plaintext, r.Full, open.Answer)), v1+msInvalid+detail(err)+pV1+anOK(open.AnswerHash), 1)
 	})
 	t.Run("NotValid signature and AN-FMT", func(t *testing.T) {
 		err := singleErr(t, k44.Address, hwMsg, k44.Signature)
@@ -220,7 +223,7 @@ func TestRunMissingInput(t *testing.T) {
 		{"empty answer line", r.Address + "\n" + r.Plaintext + "\n" + r.Full + "\n\n"},
 		{"answer line of spaces", r.Address + "\n" + r.Plaintext + "\n" + r.Full + "\n   \t \n"},
 	} {
-		expect(t, c.name, run(t, nil, c.stdin), v0+msOK(2, 3, 2)+anSkip, 0)
+		expect(t, c.name, run(t, nil, c.stdin), v0+msOK(2, 3, 2)+pV1+anSkip, 0)
 	}
 }
 
@@ -228,7 +231,7 @@ func TestRunMissingInput(t *testing.T) {
 // line ending.
 func TestRunLineEndings(t *testing.T) {
 	r := golden(t, "r-wsh-v0-single")
-	want := v0 + msOK(2, 3, 2) + anOK(r.AnswerHash)
+	want := v0 + msOK(2, 3, 2) + pV1 + anOK(r.AnswerHash)
 	lf := r.Address + "\n" + r.Plaintext + "\n" + r.Full + "\nYes\n"
 	expect(t, "LF", run(t, nil, lf), want, 0)
 	expect(t, "CRLF", run(t, nil, strings.ReplaceAll(lf, "\n", "\r\n")), want, 0)
@@ -276,7 +279,7 @@ func TestRunCutOffBoundaries(t *testing.T) {
 	if !errors.Is(err, multisig.ErrMalformedSignature) {
 		t.Fatalf("4,095-character ful string: %v, %+v", err, res)
 	}
-	expect(t, "signature 4,095", run(t, nil, lines(r.Address, r.Plaintext, sig4095, "")), v1+msMalformed+msMalformedTip+detail(err)+anSkip, 1)
+	expect(t, "signature 4,095", run(t, nil, lines(r.Address, r.Plaintext, sig4095, "")), v1+msMalformed+msMalformedTip+detail(err)+pV1+anSkip, 1)
 	expect(t, "signature 4,096", run(t, nil, lines(r.Address, r.Plaintext, sig4095+"A", "")), v2+sCut(4096), 2)
 	expect(t, "signature 4,096 multi-byte characters", run(t, nil, lines(r.Address, r.Plaintext, strings.Repeat("簽", 4096), "")), v2+sCut(4096), 2)
 	expect(t, "signature 5,000", run(t, nil, lines(r.Address, r.Plaintext, "ful"+strings.Repeat("A", 4997), "")), v2+sCut(5000), 2)
@@ -293,7 +296,7 @@ func TestRunCutOffBoundaries(t *testing.T) {
 
 	// Answer (T3).
 	a4095 := strings.Repeat("答", 4095)
-	expect(t, "answer 4,095", run(t, nil, lines(r.Address, r.Plaintext, r.Full, a4095)), v1+msOK(2, 3, 2)+anNO(sha(a4095), r.AnswerHash, false), 1)
+	expect(t, "answer 4,095", run(t, nil, lines(r.Address, r.Plaintext, r.Full, a4095)), v1+msOK(2, 3, 2)+pV1+anNO(sha(a4095), r.AnswerHash, false), 1)
 	expect(t, "answer 4,096", run(t, nil, lines(r.Address, r.Plaintext, r.Full, a4095+"答")), v2+anCut(4096), 2)
 
 	// §2.7: the cut-off check (step 6) comes before the address check
@@ -337,12 +340,12 @@ func TestRunAnswerMismatchHints(t *testing.T) {
 	open := golden(t, "r-wsh-v0-open")
 	single := golden(t, "r-wsh-v0-single")
 	expect(t, "open", run(t, nil, lines(open.Address, open.Plaintext, open.Full, "No")), "Verification failed.\n"+
-		msOK(2, 3, 2)+
+		msOK(2, 3, 2)+pV1+
 		"Answer: does NOT match. Its SHA-256 is "+sha("No")+"; the plaintext names "+open.AnswerHash+".\n"+
 		"  Enter the answer exactly as written in its original language; if the page shows a translation, switch to the original first.\n"+
 		"  If the answer has more than one line, save it in a text file and run again with --answer-file <file>.\n", 1)
 	expect(t, "single", run(t, nil, lines(single.Address, single.Plaintext, single.Full, "No")), "Verification failed.\n"+
-		msOK(2, 3, 2)+
+		msOK(2, 3, 2)+pV1+
 		"Answer: does NOT match. Its SHA-256 is "+sha("No")+"; the plaintext names "+single.AnswerHash+".\n"+
 		"  Enter the answer exactly as written in its original language; if the page shows a translation, switch to the original first.\n", 1)
 }
@@ -351,13 +354,13 @@ func TestRunAnswerMismatchHints(t *testing.T) {
 // event (whose options are stored trimmed).
 func TestRunAnswerIsTrimmed(t *testing.T) {
 	r := golden(t, "r-wsh-v0-single")
-	expect(t, "  Yes  ", run(t, nil, lines(r.Address, r.Plaintext, r.Full, "  Yes  ")), v0+msOK(2, 3, 2)+anOK(r.AnswerHash), 0)
-	expect(t, "tab Yes tab", run(t, nil, lines(r.Address, r.Plaintext, r.Full, "\tYes\t")), v0+msOK(2, 3, 2)+anOK(r.AnswerHash), 0)
+	expect(t, "  Yes  ", run(t, nil, lines(r.Address, r.Plaintext, r.Full, "  Yes  ")), v0+msOK(2, 3, 2)+pV1+anOK(r.AnswerHash), 0)
+	expect(t, "tab Yes tab", run(t, nil, lines(r.Address, r.Plaintext, r.Full, "\tYes\t")), v0+msOK(2, 3, 2)+pV1+anOK(r.AnswerHash), 0)
 	// Trimmed, not normalised: "yes" is another answer.
-	expect(t, "yes", run(t, nil, lines(r.Address, r.Plaintext, r.Full, "yes")), v1+msOK(2, 3, 2)+anNO(sha("yes"), r.AnswerHash, false), 1)
+	expect(t, "yes", run(t, nil, lines(r.Address, r.Plaintext, r.Full, "yes")), v1+msOK(2, 3, 2)+pV1+anNO(sha("yes"), r.AnswerHash, false), 1)
 	// The golden open answer has U+0085 inside its trailing white space.
 	open := golden(t, "r-wsh-v0-open")
-	expect(t, "open answer as stored", run(t, nil, lines(open.Address, open.Plaintext, open.Full, open.Answer)), v0+msOK(2, 3, 2)+anOK(open.AnswerHash), 0)
+	expect(t, "open answer as stored", run(t, nil, lines(open.Address, open.Plaintext, open.Full, open.Answer)), v0+msOK(2, 3, 2)+pV1+anOK(open.AnswerHash), 0)
 }
 
 // flagError is what Go's flag package says about args, given the tool's
@@ -368,6 +371,7 @@ func flagError(t *testing.T, args []string) string {
 	fs.SetOutput(io.Discard)
 	fs.String("signature-file", "", "")
 	fs.String("answer-file", "", "")
+	fs.String("preimage-file", "", "")
 	fs.String("receipt", "", "")
 	fs.String("receipt-pubkey", "", "")
 	fs.Bool("version", false, "")
@@ -399,6 +403,13 @@ func TestRunFlags(t *testing.T) {
 		t.Helper()
 		got := run(t, args, "")
 		want := first + "\n\n" + usage
+		// The line names text from the command line, which spec 6.6 has
+		// shown as shownValue writes it: quotes may be put around it.
+		head, rest, _ := strings.Cut(got.stderr, "\n\n")
+		sameText := func(a, b string) bool { return sameUsageText(a, b) }
+		if got.stderr != want && sameText(head, first) && rest == usage {
+			want = got.stderr
+		}
 		if got.stderr != want || got.stdout != "" || got.code != 2 {
 			t.Errorf("%s %q: code %d, stdout %q, stderr\n got: %q\nwant: %q", name, args, got.code, got.stdout, got.stderr, want)
 		}
@@ -424,7 +435,7 @@ func TestRunFlags(t *testing.T) {
 func TestRunSignatureFile(t *testing.T) {
 	r := golden(t, "r-wsh-v0-single")
 	stdin := lines(r.Address, r.Plaintext, "Yes") // no signature line
-	ok := v0 + msOK(2, 3, 2) + anOK(r.AnswerHash)
+	ok := v0 + msOK(2, 3, 2) + pV1 + anOK(r.AnswerHash)
 	sigFile := func(content string) []string {
 		return []string{"--signature-file", writeFile(t, "sig.txt", []byte(content))}
 	}
@@ -466,13 +477,20 @@ func assertCannotRead(t *testing.T, name string, got result, prefix, path string
 	if got.code != 2 || got.stderr != "" {
 		t.Errorf("%s: code %d, stderr %q", name, got.code, got.stderr)
 	}
+	// The os error text holds the file name, which came in on the command
+	// line: it is shown and broken as any such text (answer v2 spec 6.6),
+	// so the line may be laid out in more than one way. The verdict comes
+	// first and last; joined back, the lines between are the prefix and the
+	// os error naming the path; none is wider than 80 columns.
 	ls := strings.Split(strings.TrimSuffix(got.stdout, "\n"), "\n")
-	if len(ls) != 2 || ls[0] != "Could not verify." {
-		t.Fatalf("%s: stdout %q, want the verdict and one line", name, got.stdout)
+	if len(ls) < 3 || ls[0] != "Could not verify." || ls[len(ls)-1] != ls[0] {
+		t.Fatalf("%s: stdout %q, want the verdict, the line about the file and the verdict again", name, got.stdout)
 	}
-	if !strings.HasPrefix(ls[1], prefix) || !strings.Contains(ls[1], path) || !strings.HasSuffix(ls[1], syscall.ENOENT.Error()) {
-		t.Errorf("%s: %q, want %q + the os error for %s", name, ls[1], prefix, path)
+	body := noSpace(unwrapped(strings.Join(ls[1:len(ls)-1], "\n")))
+	if !strings.HasPrefix(body, noSpace(prefix)) || !strings.Contains(body, noSpace(path)) || !strings.Contains(body, noSpace(syscall.ENOENT.Error())) {
+		t.Errorf("%s: %q, want %q + the os error for %s", name, got.stdout, prefix, path)
 	}
+	assertLinesFit(t, name, got.stdout)
 	_, osErr := os.Open(path)
 	if osErr == nil || !strings.HasSuffix(osErr.Error(), syscall.ENOENT.Error()) {
 		t.Fatalf("os error %v", osErr)
@@ -486,7 +504,7 @@ func TestRunAnswerFile(t *testing.T) {
 	rp := openReply(t, answer)
 	named := sha(answer)
 	stdin := lines(rp.address, rp.plaintext, rp.signature) // no answer line
-	ok := v0 + ssOK("BIP-137") + anOK(named)
+	ok := v0 + ssOK("BIP-137") + pV1 + anOK(named)
 	answerFile := func(content string) []string {
 		return []string{"--answer-file", writeFile(t, "answer.txt", []byte(content))}
 	}
@@ -501,9 +519,9 @@ func TestRunAnswerFile(t *testing.T) {
 
 	// Typed on one line, the answer is another answer.
 	oneLine := lines(rp.address, rp.plaintext, rp.signature, "第一行 第二行")
-	expect(t, "one line on stdin", run(t, nil, oneLine), v1+ssOK("BIP-137")+anNO(sha("第一行 第二行"), named, true), 1)
+	expect(t, "one line on stdin", run(t, nil, oneLine), v1+ssOK("BIP-137")+pV1+anNO(sha("第一行 第二行"), named, true), 1)
 	// A line break inside the file is kept, so a wrong one is reported.
-	expect(t, "CR only is not converted", run(t, answerFile("第一行\r第二行"), stdin), v1+ssOK("BIP-137")+anNO(sha("第一行\r第二行"), named, true), 1)
+	expect(t, "CR only is not converted", run(t, answerFile("第一行\r第二行"), stdin), v1+ssOK("BIP-137")+pV1+anNO(sha("第一行\r第二行"), named, true), 1)
 
 	expect(t, "empty", run(t, answerFile(""), stdin), v2+ansFileEmpty, 2)
 	expect(t, "white space only", run(t, answerFile(" \r\n\t\n"), stdin), v2+ansFileEmpty, 2)
@@ -535,18 +553,18 @@ func TestRunExamples(t *testing.T) {
 		answers []string // accepted fourth lines
 		stdout  []string // accepted outputs, one per answer
 	}{
-		{"multisig-2of3.txt", []string{r23.Address, r23.Plaintext, r23.Full}, []string{"Yes"}, []string{v0 + msOK(2, 3, 2) + anOK(r23.AnswerHash)}},
+		{"multisig-2of3.txt", []string{r23.Address, r23.Plaintext, r23.Full}, []string{"Yes"}, []string{v0 + msOK(2, 3, 2) + pV1 + anOK(r23.AnswerHash)}},
 		// SPEC-AMBIGUITY: §5.4 gives the 2-of-3 example the answer Yes and
 		// the single-signature one an empty answer line, but does not say
 		// which answer the 15-of-15 example carries; its own (Yes) or none.
-		{"multisig-15of15.txt", []string{r15.Address, r15.Plaintext, r15.Full}, []string{"Yes", ""}, []string{v0 + msOK(15, 15, 15) + anOK(r15.AnswerHash), v0 + msOK(15, 15, 15) + anSkip}},
-		{"single-bip137.txt", []string{k.Address, k.Message, k.Signature}, []string{""}, []string{v0 + ssOK("BIP-137") + anSkip}},
+		{"multisig-15of15.txt", []string{r15.Address, r15.Plaintext, r15.Full}, []string{"Yes", ""}, []string{v0 + msOK(15, 15, 15) + pV1 + anOK(r15.AnswerHash), v0 + msOK(15, 15, 15) + pV1 + anSkip}},
+		{"single-bip137.txt", []string{k.Address, k.Message, k.Signature}, []string{""}, []string{v0 + ssOK("BIP-137") + pV1 + anSkip}},
 		// SPEC-AMBIGUITY: the taproot multisig spec §3.11 names the golden
 		// request r-tr-2of3-nums-v0-single only. Like multisig-2of3.txt,
 		// the bc1p 2-of-3 that §5.4 pairs it with, the file carries the
 		// request's "full" (64-byte signatures, the form Ledger makes) and
 		// its answer, Yes.
-		{"multisig-tr-2of3.txt", []string{tr.Address, tr.Plaintext, tr.Full}, []string{"Yes"}, []string{v0 + msOK(2, 3, 2) + anOK(tr.AnswerHash)}},
+		{"multisig-tr-2of3.txt", []string{tr.Address, tr.Plaintext, tr.Full}, []string{"Yes"}, []string{v0 + msOK(2, 3, 2) + pV1 + anOK(tr.AnswerHash)}},
 	}
 	checked := map[string]bool{}
 	for _, c := range examples {
@@ -577,6 +595,11 @@ func TestRunExamples(t *testing.T) {
 			continue
 		}
 		expect(t, c.file, run(t, nil, string(b)), c.stdout[which], 0)
+	}
+	// The second-format examples and the first-format one with an account
+	// part are checked by TestRunExamplesAnswerV2.
+	for _, name := range answerV2Examples {
+		checked[name] = true
 	}
 	// Every example a user is told to try is one of the above.
 	entries, err := os.ReadDir(examplesDir)

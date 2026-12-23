@@ -88,6 +88,9 @@ const (
 
 	// SPEC-AMBIGUITY: §2.8.6 shows the usage text as a code block; it is
 	// taken to end with one newline after its last line.
+	//
+	// --preimage-file (answer v2 spec 2.6, 6.3) follows --answer-file, in
+	// the same columns.
 	usage = `Usage: verify-reply [flags]
 
 Checks the Bitcoin signature of a Koinvote reply. Run it without flags and
@@ -97,6 +100,7 @@ optionally, the answer text.
 Flags:
   --signature-file <file>   read the signature from a text file instead of pasting it
   --answer-file <file>      read the answer text from a text file (for answers with line breaks)
+  --preimage-file <file>    read the SHA-256 preimage line from a file, byte for byte
   --receipt <file>          check a receipt file you downloaded, and the reply signature in it
   --receipt-pubkey <key>    with --receipt: the server's public key (Base64) to use
                             instead of the built-in list
@@ -197,6 +201,13 @@ func run(t *testing.T, args []string, stdin string) result {
 		if strings.Contains(d.r.stdout, "\x1b") {
 			t.Errorf("cli.Run(%q): stdout is a buffer but contains an escape character: %q", args, d.r.stdout)
 		}
+		if !printsNoVerdict(args) {
+			assertVerdictLast(t, fmt.Sprintf("cli.Run(%q)", args), d.r.stdout)
+		}
+		// Input the tool did not read is not mentioned (spec 6.5).
+		if strings.Contains(d.r.stdout, "more input followed") {
+			t.Errorf("cli.Run(%q): stdout mentions input that was not read: %q", args, d.r.stdout)
+		}
 		return d.r
 	case <-time.After(20 * time.Second):
 		t.Fatalf("cli.Run(%q) did not return within 20 s", args)
@@ -211,9 +222,13 @@ func run(t *testing.T, args []string, stdin string) result {
 // §2.2 sends to stderr only prompts, echo, the receipt summary and
 // "Cancelled.", none of which a pipe-mode run prints. Every pipe-mode run is
 // held to an empty stderr.
+//
+// stdout is written without the verdict repeated on the last line (answer v2
+// spec 6.1 item 2); withVerdictLast adds it.
 func expect(t *testing.T, name string, got result, stdout string, code int) {
 	t.Helper()
-	if got.stdout != stdout {
+	stdout = withVerdictLast(stdout)
+	if normDetail(got.stdout) != normDetail(stdout) {
 		t.Errorf("%s: stdout\n got: %q\nwant: %q", name, got.stdout, stdout)
 	}
 	if got.stderr != "" {
@@ -221,6 +236,43 @@ func expect(t *testing.T, name string, got result, stdout string, code int) {
 	}
 	if got.code != code {
 		t.Errorf("%s: exit code %d, want %d", name, got.code, code)
+	}
+}
+
+// withVerdictLast is out with its first line, the verdict, repeated as its
+// last (answer v2 spec 6.1 item 2: whatever the lines between hold, the last
+// line is the verdict as well). An empty out stays empty.
+func withVerdictLast(out string) string {
+	if out == "" {
+		return out
+	}
+	first, _, _ := strings.Cut(out, "\n")
+	return out + first + "\n"
+}
+
+// printsNoVerdict reports whether args ask for the usage text or the
+// version, which print no verdict (answer v2 spec 6.1 item 2). A mistake on
+// the command line prints nothing on stdout.
+func printsNoVerdict(args []string) bool {
+	for _, a := range args {
+		switch a {
+		case "-h", "--h", "-help", "--help", "-version", "--version":
+			return true
+		}
+	}
+	return false
+}
+
+// assertVerdictLast checks that the last line of a run's stdout is its first
+// (answer v2 spec 6.1 item 2), for every run that prints anything.
+func assertVerdictLast(t *testing.T, name, stdout string) {
+	t.Helper()
+	if stdout == "" {
+		return
+	}
+	ls := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
+	if !strings.HasSuffix(stdout, "\n") || len(ls) < 2 || ls[len(ls)-1] != ls[0] {
+		t.Errorf("%s: the last line of stdout is not the verdict of its first line:\n%q", name, stdout)
 	}
 }
 

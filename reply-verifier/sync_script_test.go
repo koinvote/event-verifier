@@ -6,11 +6,11 @@ package main
 // a backend checkout made here.
 //
 // The backend is a temporary git repository holding this module's own
-// go.mod and copies of internal/pkg/multisig and internal/pkg/signature (so
-// it matches the tool exactly, which the clean --check run confirms). The
-// tool is a temporary copy of this directory inside a temporary git
-// repository standing for event-verifier; the script runs from that copy, so
-// nothing here is ever written.
+// go.mod and copies of internal/pkg/multisig, internal/pkg/signature and
+// internal/pkg/replytext (so it matches the tool exactly, which the clean
+// --check run confirms). The tool is a temporary copy of this directory
+// inside a temporary git repository standing for event-verifier; the script
+// runs from that copy, so nothing here is ever written.
 //
 // The sync mode is only run on inputs it must refuse before it copies
 // anything (§4.5 steps 1 and 2); a successful sync would build and test this
@@ -106,7 +106,7 @@ func newSyncFixture(t *testing.T) syncFixture {
 	tmp := t.TempDir()
 
 	backend := filepath.Join(tmp, "backend")
-	for _, dir := range []string{"internal/pkg/multisig", "internal/pkg/signature", "internal/config"} {
+	for _, dir := range []string{"internal/pkg/multisig", "internal/pkg/signature", "internal/pkg/replytext", "internal/config"} {
 		copyTree(t, filepath.Join(src, dir), filepath.Join(backend, dir), nil)
 	}
 	goMod, err := os.ReadFile(filepath.Join(src, "go.mod"))

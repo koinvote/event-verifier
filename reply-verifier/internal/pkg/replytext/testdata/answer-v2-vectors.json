@@ -1,0 +1,1468 @@
+{
+ "spec": "Koinvote reply plaintexts and the answer hash of the second format",
+ "version": "koinvote-answer-v2",
+ "note": "preimage is hashed as UTF-8. This file is ASCII only: every other character is written as a \\u escape, so read it with a JSON parser.",
+ "valid": [
+  {
+   "name": "Chinese single choice, empty description",
+   "question": {
+    "title": "\u54ea\u4e00\u968a\u6703\u8d0f\uff1f",
+    "description": "",
+    "type": "single",
+    "options": [
+     "\u7d05\u968a",
+     "\u85cd\u968a"
+    ]
+   },
+   "given": "\u7d05\u968a",
+   "answer": "\u7d05\u968a",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\u54ea\u4e00\u968a\u6703\u8d0f\uff1f\",\"description\":\"\",\"type\":\"single\",\"options\":[\"\u7d05\u968a\",\"\u85cd\u968a\"],\"answer\":\"\u7d05\u968a\"}",
+   "preimage_utf8_bytes": 136,
+   "sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077"
+  },
+  {
+   "name": "same question, the other option",
+   "question": {
+    "title": "\u54ea\u4e00\u968a\u6703\u8d0f\uff1f",
+    "description": "",
+    "type": "single",
+    "options": [
+     "\u7d05\u968a",
+     "\u85cd\u968a"
+    ]
+   },
+   "given": "\u85cd\u968a",
+   "answer": "\u85cd\u968a",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\u54ea\u4e00\u968a\u6703\u8d0f\uff1f\",\"description\":\"\",\"type\":\"single\",\"options\":[\"\u7d05\u968a\",\"\u85cd\u968a\"],\"answer\":\"\u85cd\u968a\"}",
+   "preimage_utf8_bytes": 136,
+   "sha256": "45e427169947aeae230155319c974930ea6e6fbe52b1058909f6699f5be9f5a4"
+  },
+  {
+   "name": "ASCII single choice with a description",
+   "question": {
+    "title": "Will BTC close 2026 above $100k?",
+    "description": "Close price on 2026-12-31 UTC.",
+    "type": "single",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   "given": "Yes",
+   "answer": "Yes",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Will BTC close 2026 above $100k?\",\"description\":\"Close price on 2026-12-31 UTC.\",\"type\":\"single\",\"options\":[\"Yes\",\"No\"],\"answer\":\"Yes\"}",
+   "preimage_utf8_bytes": 170,
+   "sha256": "3f280179b3cb694f77f0c596c0ead901333e870f440b3bc889a5eb5cc5d0c2d0"
+  },
+  {
+   "name": "one option only",
+   "question": {
+    "title": "Agree?",
+    "description": "",
+    "type": "single",
+    "options": [
+     "Agree"
+    ]
+   },
+   "given": "Agree",
+   "answer": "Agree",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Agree?\",\"description\":\"\",\"type\":\"single\",\"options\":[\"Agree\"],\"answer\":\"Agree\"}",
+   "preimage_utf8_bytes": 113,
+   "sha256": "45a79ca3c23225e404be59b90ecea044ee4f03a3963673cd8ff751377a4d4502"
+  },
+  {
+   "name": "ten options, the last one",
+   "question": {
+    "title": "Pick one",
+    "description": "",
+    "type": "single",
+    "options": [
+     "Option 1",
+     "Option 2",
+     "Option 3",
+     "Option 4",
+     "Option 5",
+     "Option 6",
+     "Option 7",
+     "Option 8",
+     "Option 9",
+     "Option 10"
+    ]
+   },
+   "given": "Option 10",
+   "answer": "Option 10",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Pick one\",\"description\":\"\",\"type\":\"single\",\"options\":[\"Option 1\",\"Option 2\",\"Option 3\",\"Option 4\",\"Option 5\",\"Option 6\",\"Option 7\",\"Option 8\",\"Option 9\",\"Option 10\"],\"answer\":\"Option 10\"}",
+   "preimage_utf8_bytes": 222,
+   "sha256": "d6efd89b600096a33528f6a84e261bd36847cbf77544441650fced8a268bedb3"
+  },
+  {
+   "name": "options that differ only in case",
+   "question": {
+    "title": "Case",
+    "description": "",
+    "type": "single",
+    "options": [
+     "yes",
+     "Yes",
+     "YES"
+    ]
+   },
+   "given": "Yes",
+   "answer": "Yes",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Case\",\"description\":\"\",\"type\":\"single\",\"options\":[\"yes\",\"Yes\",\"YES\"],\"answer\":\"Yes\"}",
+   "preimage_utf8_bytes": 119,
+   "sha256": "6dcf4bada58cde33f65391bb4a7fbe3195b5cf4f78547b71d1fba486a8c06fbe"
+  },
+  {
+   "name": "options that differ only in inner white space",
+   "question": {
+    "title": "Space",
+    "description": "",
+    "type": "single",
+    "options": [
+     "a b",
+     "a  b"
+    ]
+   },
+   "given": "a  b",
+   "answer": "a  b",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Space\",\"description\":\"\",\"type\":\"single\",\"options\":[\"a b\",\"a  b\"],\"answer\":\"a  b\"}",
+   "preimage_utf8_bytes": 116,
+   "sha256": "dede497a5419f47cc94f4ee9d1f66ffe10f1b48f8e80171e2fb4a681bb3052aa"
+  },
+  {
+   "name": "options with | and the plaintext separator",
+   "question": {
+    "title": "Pipes",
+    "description": "",
+    "type": "single",
+    "options": [
+     "A | B",
+     "A|B",
+     "|"
+    ]
+   },
+   "given": "A | B",
+   "answer": "A | B",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Pipes\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A | B\",\"A|B\",\"|\"],\"answer\":\"A | B\"}",
+   "preimage_utf8_bytes": 122,
+   "sha256": "37d6433743389b0cf903cde342fbcafd453f570fb4c839491126a1d1e036c06d"
+  },
+  {
+   "name": "quotes and backslashes",
+   "question": {
+    "title": "He said \"hi\"",
+    "description": "path C:\\temp\\x and a \"quote\"",
+    "type": "single",
+    "options": [
+     "\"",
+     "\\",
+     "\\\""
+    ]
+   },
+   "given": "\\\"",
+   "answer": "\\\"",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"He said \\\"hi\\\"\",\"description\":\"path C:\\\\temp\\\\x and a \\\"quote\\\"\",\"type\":\"single\",\"options\":[\"\\\"\",\"\\\\\",\"\\\\\\\"\"],\"answer\":\"\\\\\\\"\"}",
+   "preimage_utf8_bytes": 161,
+   "sha256": "7f8737a99957962f07a76ea5d61ed567782f81ddad3c41c31160bba316704a7c"
+  },
+  {
+   "name": "an option that looks like the rest of the line",
+   "question": {
+    "title": "Injection",
+    "description": "",
+    "type": "single",
+    "options": [
+     "x\",\"answer\":\"y",
+     "x"
+    ]
+   },
+   "given": "x\",\"answer\":\"y",
+   "answer": "x\",\"answer\":\"y",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Injection\",\"description\":\"\",\"type\":\"single\",\"options\":[\"x\\\",\\\"answer\\\":\\\"y\",\"x\"],\"answer\":\"x\\\",\\\"answer\\\":\\\"y\"}",
+   "preimage_utf8_bytes": 146,
+   "sha256": "728eda54ecf35a86a5ce66b73f34fde43c8b8d30cd0dd92c96624d4e0e4a14d7"
+  },
+  {
+   "name": "title that looks like JSON",
+   "question": {
+    "title": "{\"v\":\"koinvote-answer-v2\"}",
+    "description": "[]",
+    "type": "single",
+    "options": [
+     "{}",
+     "[]"
+    ]
+   },
+   "given": "[]",
+   "answer": "[]",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"{\\\"v\\\":\\\"koinvote-answer-v2\\\"}\",\"description\":\"[]\",\"type\":\"single\",\"options\":[\"{}\",\"[]\"],\"answer\":\"[]\"}",
+   "preimage_utf8_bytes": 138,
+   "sha256": "16186a69cedb101b2103453ce8b972bd225ba5bd7aa58543ab259b7ac242b712"
+  },
+  {
+   "name": "< > & and / stay as they are",
+   "question": {
+    "title": "<b>R&D</b>",
+    "description": "a/b </script> &amp;",
+    "type": "single",
+    "options": [
+     "<",
+     ">",
+     "&",
+     "/"
+    ]
+   },
+   "given": "&",
+   "answer": "&",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"<b>R&D</b>\",\"description\":\"a/b </script> &amp;\",\"type\":\"single\",\"options\":[\"<\",\">\",\"&\",\"/\"],\"answer\":\"&\"}",
+   "preimage_utf8_bytes": 140,
+   "sha256": "615985fe5b5509f19bdcc12cb8dd0cb1d6e45a28c93a517dd2464963d7e2d93d"
+  },
+  {
+   "name": "line breaks and tab in the description",
+   "question": {
+    "title": "Multi-line",
+    "description": "line 1\nline 2\r\nline 3\tend",
+    "type": "single",
+    "options": [
+     "A",
+     "B"
+    ]
+   },
+   "given": "A",
+   "answer": "A",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Multi-line\",\"description\":\"line 1\\nline 2\\r\\nline 3\\tend\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "preimage_utf8_bytes": 142,
+   "sha256": "7845a37731f954f465dba7f962d7f69b81922dc4430f5d5d244f94f020eeb098"
+  },
+  {
+   "name": "control characters U+0000 U+0001 U+0008 U+000B U+000C U+001F",
+   "question": {
+    "title": "ctl",
+    "description": "a\u0000b\u0001c\bd\u000be\ff\u001fg",
+    "type": "single",
+    "options": [
+     "A",
+     "B"
+    ]
+   },
+   "given": "B",
+   "answer": "B",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"ctl\",\"description\":\"a\\u0000b\\u0001c\\bd\\u000be\\ff\\u001fg\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"B\"}",
+   "preimage_utf8_bytes": 141,
+   "sha256": "90df2e05c05a4f90d1583743d71df4e047d1b44998dc79dc51dd8067fcf3d62c"
+  },
+  {
+   "name": "U+007F, U+2028 and U+2029 stay as they are",
+   "question": {
+    "title": "sep",
+    "description": "a\u007fb\u2028c\u2029d",
+    "type": "single",
+    "options": [
+     "A",
+     "B"
+    ]
+   },
+   "given": "A",
+   "answer": "A",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"sep\",\"description\":\"a\u007fb\u2028c\u2029d\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "preimage_utf8_bytes": 117,
+   "sha256": "c1365d3cc6c713740b005da49528718a158d8beed4f2a81682f249e49e2c6134"
+  },
+  {
+   "name": "emoji outside the BMP, ZWJ sequence, flag",
+   "question": {
+    "title": "Best emoji? \ud83d\ude80",
+    "description": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\u200d\ud83d\udc66 \ud83c\uddf9\ud83c\uddfc \ud835\udd18\ud835\udd2b\ud835\udd26",
+    "type": "single",
+    "options": [
+     "\ud83d\ude80",
+     "\ud83c\udf15",
+     "\ud83d\udc4d\ud83c\udffd"
+    ]
+   },
+   "given": "\ud83d\udc4d\ud83c\udffd",
+   "answer": "\ud83d\udc4d\ud83c\udffd",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Best emoji? \ud83d\ude80\",\"description\":\"\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\u200d\ud83d\udc66 \ud83c\uddf9\ud83c\uddfc \ud835\udd18\ud835\udd2b\ud835\udd26\",\"type\":\"single\",\"options\":[\"\ud83d\ude80\",\"\ud83c\udf15\",\"\ud83d\udc4d\ud83c\udffd\"],\"answer\":\"\ud83d\udc4d\ud83c\udffd\"}",
+   "preimage_utf8_bytes": 190,
+   "sha256": "36f2b7ecbb5987071e5761354d298794fbe921e7ba97c76bc97aac503958b8ac"
+  },
+  {
+   "name": "NFC and NFD are different options (no normalisation)",
+   "question": {
+    "title": "Caf\u00e9",
+    "description": "",
+    "type": "single",
+    "options": [
+     "caf\u00e9",
+     "cafe\u0301"
+    ]
+   },
+   "given": "cafe\u0301",
+   "answer": "cafe\u0301",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Caf\u00e9\",\"description\":\"\",\"type\":\"single\",\"options\":[\"caf\u00e9\",\"cafe\u0301\"],\"answer\":\"cafe\u0301\"}",
+   "preimage_utf8_bytes": 122,
+   "sha256": "739fe8e04d39a420906041df2f5bb09169ac760bd4a12fcd9baa59b20c8e2723"
+  },
+  {
+   "name": "right-to-left text",
+   "question": {
+    "title": "\u0645\u0646 \u062a\u0641\u0636\u0644\u061f",
+    "description": "\u05e9\u05dc\u05d5\u05dd",
+    "type": "single",
+    "options": [
+     "\u0646\u0639\u0645",
+     "\u0644\u0627"
+    ]
+   },
+   "given": "\u0644\u0627",
+   "answer": "\u0644\u0627",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\u0645\u0646 \u062a\u0641\u0636\u0644\u061f\",\"description\":\"\u05e9\u05dc\u05d5\u05dd\",\"type\":\"single\",\"options\":[\"\u0646\u0639\u0645\",\"\u0644\u0627\"],\"answer\":\"\u0644\u0627\"}",
+   "preimage_utf8_bytes": 137,
+   "sha256": "0ab34fe6d825a7b8f45165e7c37b120aaf07fee2b393acc81e8df2f7d7348072"
+  },
+  {
+   "name": "Japanese and Korean",
+   "question": {
+    "title": "\u3069\u308c\u304c\u597d\u304d\uff1f",
+    "description": "\uc124\uba85",
+    "type": "single",
+    "options": [
+     "\u306f\u3044",
+     "\u3044\u3044\u3048",
+     "\uc544\ub2c8\uc694"
+    ]
+   },
+   "given": "\u3044\u3044\u3048",
+   "answer": "\u3044\u3044\u3048",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\u3069\u308c\u304c\u597d\u304d\uff1f\",\"description\":\"\uc124\uba85\",\"type\":\"single\",\"options\":[\"\u306f\u3044\",\"\u3044\u3044\u3048\",\"\uc544\ub2c8\uc694\"],\"answer\":\"\u3044\u3044\u3048\"}",
+   "preimage_utf8_bytes": 160,
+   "sha256": "cd65b74787dd82b70bf294418894a7f87ce88032877aad70cd67001c35713f41"
+  },
+  {
+   "name": "title and option keep their outer white space",
+   "question": {
+    "title": " padded title ",
+    "description": " ",
+    "type": "single",
+    "options": [
+     " A",
+     "A "
+    ]
+   },
+   "given": "A ",
+   "answer": "A ",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\" padded title \",\"description\":\" \",\"type\":\"single\",\"options\":[\" A\",\"A \"],\"answer\":\"A \"}",
+   "preimage_utf8_bytes": 121,
+   "sha256": "ded56bc8cb21ddebda19d226e2464e84f8763816471bcd486f82d4a461787f54"
+  },
+  {
+   "name": "500-character option",
+   "question": {
+    "title": "Long",
+    "description": "",
+    "type": "single",
+    "options": [
+     "\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577",
+     "\u77ed"
+    ]
+   },
+   "given": "\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577",
+   "answer": "\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Long\",\"description\":\"\",\"type\":\"single\",\"options\":[\"\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\",\"\u77ed\"],\"answer\":\"\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\u9577\"}",
+   "preimage_utf8_bytes": 3107,
+   "sha256": "01ead9ef258be8af6b30c26a8948e8ef722abdbf9d0c6519b4fb738fb963e382"
+  },
+  {
+   "name": "open: plain",
+   "question": {
+    "title": "What do you think?",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": "I think so.",
+   "answer": "I think so.",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"What do you think?\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"I think so.\"}",
+   "preimage_utf8_bytes": 122,
+   "sha256": "a5dfb58cdb988e161f2b4387e635ff7ecf281496ccfa233a255f888ee744c0ec"
+  },
+  {
+   "name": "open: outer white space removed, inner kept",
+   "question": {
+    "title": "What do you think?",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": " \t\n I think\n\n  so. \r\n\u3000",
+   "answer": "I think\n\n  so.",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"What do you think?\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"I think\\n\\n  so.\"}",
+   "preimage_utf8_bytes": 127,
+   "sha256": "fde140c4654c8b17508a445dc46d49dc6f0715ada1afdd1e96c0428296b23d6f"
+  },
+  {
+   "name": "open: every space of section 3.4 on both ends",
+   "question": {
+    "title": "Trim",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": "\t\n\u000b\f\r \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000x y\t\n\u000b\f\r \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000",
+   "answer": "x y",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Trim\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"x y\"}",
+   "preimage_utf8_bytes": 100,
+   "sha256": "6399de3c378bf8dc355b02a49ac4c1e0d4735b168ff7f9fc989a01f67981b8d2"
+  },
+  {
+   "name": "open: U+FEFF, U+200B and U+180E are not white space and stay",
+   "question": {
+    "title": "Trim",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": " \ufeff\u200bx\u180e\ufeff ",
+   "answer": "\ufeff\u200bx\u180e\ufeff",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Trim\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"\ufeff\u200bx\u180e\ufeff\"}",
+   "preimage_utf8_bytes": 110,
+   "sha256": "db9edc0a49e2d74b7284f6ebe853b45ed0988593b24de4ae154e2d02e603d9b9"
+  },
+  {
+   "name": "open: answer with line breaks, quotes and emoji",
+   "question": {
+    "title": "\u8aaa\u8aaa\u4f60\u7684\u770b\u6cd5",
+    "description": "\u4e0d\u9650\u5b57\u6578\uff08500 \u5b57\u5167\uff09",
+    "type": "open",
+    "options": []
+   },
+   "given": "\u7b2c\u4e00\u884c\n\u7b2c\u4e8c\u884c \"\u5f15\u865f\" \\ \ud83d\ude80\n",
+   "answer": "\u7b2c\u4e00\u884c\n\u7b2c\u4e8c\u884c \"\u5f15\u865f\" \\ \ud83d\ude80",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\u8aaa\u8aaa\u4f60\u7684\u770b\u6cd5\",\"description\":\"\u4e0d\u9650\u5b57\u6578\uff08500 \u5b57\u5167\uff09\",\"type\":\"open\",\"options\":[],\"answer\":\"\u7b2c\u4e00\u884c\\n\u7b2c\u4e8c\u884c \\\"\u5f15\u865f\\\" \\\\ \ud83d\ude80\"}",
+   "preimage_utf8_bytes": 178,
+   "sha256": "45f83bd5dcb6346e59622050f104d5a405ed72850b79afa4d2e0f6912ae05875"
+  },
+  {
+   "name": "open: answer that looks like the line itself",
+   "question": {
+    "title": "Open",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": "\",\"answer\":\"other\"}",
+   "answer": "\",\"answer\":\"other\"}",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Open\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"\\\",\\\"answer\\\":\\\"other\\\"}\"}",
+   "preimage_utf8_bytes": 121,
+   "sha256": "861357d5ce7024464e67efa1c3aa621daab214e8d445d1a43673591ebcb98255"
+  },
+  {
+   "name": "open: 500 characters",
+   "question": {
+    "title": "Open",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": "\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57",
+   "answer": "\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Open\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\u5b57\"}",
+   "preimage_utf8_bytes": 1597,
+   "sha256": "8ca6fad5c6ecaa1c9b87294d1211ddf442c38326ebf0f68df2be0bded75654b8"
+  },
+  {
+   "name": "open: single character",
+   "question": {
+    "title": "Open",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": "x",
+   "answer": "x",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Open\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"x\"}",
+   "preimage_utf8_bytes": 98,
+   "sha256": "1d2ac3bb23fa4c7fad14ced8131c6ade5fe919d1bdfd5a682eb9091ff87989b6"
+  },
+  {
+   "name": "empty title is still a title",
+   "question": {
+    "title": "",
+    "description": "",
+    "type": "single",
+    "options": [
+     "A"
+    ]
+   },
+   "given": "A",
+   "answer": "A",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\"],\"answer\":\"A\"}",
+   "preimage_utf8_bytes": 99,
+   "sha256": "35a4a99ec1a2d68b0250b5a7f12f16ab8d097772fbbfe20cde07face0495a7ff"
+  },
+  {
+   "name": "open: an answer of U+FEFF alone is not empty",
+   "question": {
+    "title": "Open",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": "\ufeff",
+   "answer": "\ufeff",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Open\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"\ufeff\"}",
+   "preimage_utf8_bytes": 100,
+   "sha256": "78c5b68d650e4316fb9ce24fd5175d8817d5ec7e4a91b26f6f0cd10790fd4e88"
+  },
+  {
+   "name": "ten options of 500 bytes each, the most the site stores",
+   "question": {
+    "title": "Max",
+    "description": "",
+    "type": "single",
+    "options": [
+     "00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "01xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "02xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "03xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "04xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "05xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "06xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "07xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "08xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "09xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   },
+   "given": "09xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "answer": "09xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Max\",\"description\":\"\",\"type\":\"single\",\"options\":[\"00xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"01xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"02xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"03xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"04xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"05xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"06xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"07xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"08xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"09xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"],\"answer\":\"09xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+   "preimage_utf8_bytes": 5627,
+   "sha256": "16962c49ff896aaa606f7ce32a20b5269cff93b851a0b7e0916fdfb32062874c"
+  },
+  {
+   "name": "C1 controls, zero-width and bidi controls stay as they are",
+   "question": {
+    "title": "inv\u0080\u009f",
+    "description": "a\u200bb\u200dc\u202ed\u2066e\u2069f\ufffe\uffff",
+    "type": "single",
+    "options": [
+     "A\u200b",
+     "A"
+    ]
+   },
+   "given": "A\u200b",
+   "answer": "A\u200b",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"inv\u0080\u009f\",\"description\":\"a\u200bb\u200dc\u202ed\u2066e\u2069f\ufffe\uffff\",\"type\":\"single\",\"options\":[\"A\u200b\",\"A\"],\"answer\":\"A\u200b\"}",
+   "preimage_utf8_bytes": 143,
+   "sha256": "a12c32ddc88358de6894a8f13ed2680244342eb9a22241e53fb2ba41d94b80a8"
+  },
+  {
+   "name": "open: line breaks inside the answer stay as typed, CR LF included",
+   "question": {
+    "title": "Open",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": "a\r\nb\nc\rd",
+   "answer": "a\r\nb\nc\rd",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Open\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"a\\r\\nb\\nc\\rd\"}",
+   "preimage_utf8_bytes": 109,
+   "sha256": "6a093f321a2c91dd640b344ea512a1cc927dbc3cc48213c6b714228f9905fcad"
+  },
+  {
+   "name": "options that differ only in their line break",
+   "question": {
+    "title": "Breaks",
+    "description": "",
+    "type": "single",
+    "options": [
+     "a\r\nb",
+     "a\nb",
+     "a\rb"
+    ]
+   },
+   "given": "a\r\nb",
+   "answer": "a\r\nb",
+   "preimage": "{\"v\":\"koinvote-answer-v2\",\"title\":\"Breaks\",\"description\":\"\",\"type\":\"single\",\"options\":[\"a\\r\\nb\",\"a\\nb\",\"a\\rb\"],\"answer\":\"a\\r\\nb\"}",
+   "preimage_utf8_bytes": 129,
+   "sha256": "8dac951082946e3aa3e298994df689536ea7b7d5b4a0f8e5fa0e7fdeec8290b1"
+  }
+ ],
+ "invalid": [
+  {
+   "name": "single: answer is not one of the options",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single",
+    "options": [
+     "A",
+     "B"
+    ]
+   },
+   "given": "C",
+   "error": "ANSWER_NOT_AN_OPTION"
+  },
+  {
+   "name": "single: answer differs from an option by case",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   "given": "yes",
+   "error": "ANSWER_NOT_AN_OPTION"
+  },
+  {
+   "name": "single: answer differs from an option by outer white space",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single",
+    "options": [
+     "Yes",
+     "No"
+    ]
+   },
+   "given": "Yes ",
+   "error": "ANSWER_NOT_AN_OPTION"
+  },
+  {
+   "name": "single: answer is NFC, option is NFD",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single",
+    "options": [
+     "cafe\u0301"
+    ]
+   },
+   "given": "caf\u00e9",
+   "error": "ANSWER_NOT_AN_OPTION"
+  },
+  {
+   "name": "single: no options",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single",
+    "options": []
+   },
+   "given": "A",
+   "error": "OPTIONS_COUNT"
+  },
+  {
+   "name": "single: eleven options",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single",
+    "options": [
+     "o0",
+     "o1",
+     "o2",
+     "o3",
+     "o4",
+     "o5",
+     "o6",
+     "o7",
+     "o8",
+     "o9",
+     "o10"
+    ]
+   },
+   "given": "o1",
+   "error": "OPTIONS_COUNT"
+  },
+  {
+   "name": "single: an empty option",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single",
+    "options": [
+     "A",
+     ""
+    ]
+   },
+   "given": "A",
+   "error": "OPTION_EMPTY"
+  },
+  {
+   "name": "single: the same option twice",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single",
+    "options": [
+     "A",
+     "B",
+     "A"
+    ]
+   },
+   "given": "A",
+   "error": "OPTIONS_NOT_DISTINCT"
+  },
+  {
+   "name": "open: options given",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "open",
+    "options": [
+     "A"
+    ]
+   },
+   "given": "A",
+   "error": "OPEN_HAS_OPTIONS"
+  },
+  {
+   "name": "open: empty answer",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": "",
+   "error": "ANSWER_EMPTY"
+  },
+  {
+   "name": "open: answer is white space only",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "open",
+    "options": []
+   },
+   "given": " \n\t\u3000\u0085",
+   "error": "ANSWER_EMPTY"
+  },
+  {
+   "name": "unknown type",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "single_choice",
+    "options": [
+     "A"
+    ]
+   },
+   "given": "A",
+   "error": "TYPE"
+  },
+  {
+   "name": "unknown type: empty",
+   "question": {
+    "title": "T",
+    "description": "",
+    "type": "",
+    "options": []
+   },
+   "given": "A",
+   "error": "TYPE"
+  }
+ ],
+ "not_canonical_preimages": [
+  {
+   "name": "fields in another order",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"answer\":\"A\",\"options\":[\"A\",\"B\"]}",
+   "sha256": "4f6f4f765784d05e9f4c1100f18599830023c72b6330fc7dfd8a92e06e9685f7",
+   "error": "FIELDS"
+  },
+  {
+   "name": "RFC 8785 field order",
+   "line": "{\"answer\":\"A\",\"description\":\"\",\"options\":[\"A\",\"B\"],\"title\":\"T\",\"type\":\"single\",\"v\":\"koinvote-answer-v2\"}",
+   "sha256": "de8a34bf3f5d2f0a22a622e06e44788417fea7b0a430fc7f52ac55bd1a8421f3",
+   "error": "FIELDS"
+  },
+  {
+   "name": "a field twice",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\",\"answer\":\"B\"}",
+   "sha256": "a3e7dbf5881276c3d8b4bb65dc1378e01de21e8c9453aee13d593b89cfd55be9",
+   "error": "FIELDS"
+  },
+  {
+   "name": "an extra field",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\",\"note\":\"\"}",
+   "sha256": "b650f9b73fabbfc7ab0e1d9aa57fd1f3d5b9becfa96c584ddbbdced41c15bcf7",
+   "error": "FIELDS"
+  },
+  {
+   "name": "description left out",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "97e70d3615581b73e6f5afbf64b9e853536ccbe13c99f649e65c41d3bf1bde7b",
+   "error": "FIELDS"
+  },
+  {
+   "name": "no version",
+   "line": "{\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "dc8f7c1b432df4257a701b845cea4ebdfbda54d6d51a4b15a5ca1d11e51ed6e9",
+   "error": "FIELDS"
+  },
+  {
+   "name": "another version",
+   "line": "{\"v\":\"koinvote-answer-v3\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "654458aa26ad97765faaf799f69c61925973683cceff58c0db4604d663d39da8",
+   "error": "VERSION"
+  },
+  {
+   "name": "version in upper case",
+   "line": "{\"v\":\"KOINVOTE-ANSWER-V2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "67bd3a9d79c76034b749abefd3d616bd8cadf877e22cdc4ce18941b5073fa3bf",
+   "error": "VERSION"
+  },
+  {
+   "name": "description null",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":null,\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "3ed84518daaca86d35f00b9fb0ef85343a27f4b06531b3f223ba90fbf0f6b283",
+   "error": "VALUE_TYPE"
+  },
+  {
+   "name": "options null",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"open\",\"options\":null,\"answer\":\"x\"}",
+   "sha256": "c319b8907db55cf99f01d2fe2f7272be8fea3ca97251ca0fae18c33af9abbe3b",
+   "error": "VALUE_TYPE"
+  },
+  {
+   "name": "answer a number",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":1}",
+   "sha256": "674c39f7e04455de762a44a7a40406a08e256454c43fc7b22ee02a52b52bd0ff",
+   "error": "VALUE_TYPE"
+  },
+  {
+   "name": "an option a number",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",2],\"answer\":\"A\"}",
+   "sha256": "0a56e671faac16a8574e2876bb8247a5b338fa7d089f5f17596fe510b5092431",
+   "error": "VALUE_TYPE"
+  },
+  {
+   "name": "an option an array",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",[\"B\"]],\"answer\":\"A\"}",
+   "sha256": "7a1ec486a1d90cdf71237963eb83f7378a1aff2b3df9a68b334404e889cfc093",
+   "error": "VALUE_TYPE"
+  },
+  {
+   "name": "title a boolean",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":true,\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "9eb50f9809382379b4d9ae5744a528ca241b89c1dbc452677a8a066eb616441a",
+   "error": "VALUE_TYPE"
+  },
+  {
+   "name": "a space after a colon",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\": \"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "4632ce78717cd074310a30c0a6e38da89b366839b4a62aba4b14a546a944580d",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "a space after a comma",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\", \"B\"],\"answer\":\"A\"}",
+   "sha256": "a4e3aabc804dd9c9e28f1aef8e553f4c7bec7381fedae1f17a2a05d7b6a95471",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "a space at the start",
+   "line": " {\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "f6767f1b54dcd2be42e96e3233653095359a7d5bb1a330e4a89495c8d23d9b76",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "a line break at the end",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}\n",
+   "sha256": "4979c4a6f2ce8be369fe96411f983e680429b12099158189b377acf1d63ac0a3",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "a byte order mark at the start",
+   "line": "\ufeff{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "e2fd4457da57416b199154793d751676e717fff99761329931f69a4750466f9b",
+   "error": "NOT_JSON"
+  },
+  {
+   "name": "a letter written as \\u0041",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"\\u0041\"}",
+   "sha256": "714c2df5946e5187ca75bc2a0d44d1265b4dab934380f898860f2cc8050007fd",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "/ written as \\/",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"a\\/b\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "e25a387ba4c8c31a1f314689ca2ce94ea9268aa8b5def4b7432af29003a04f1f",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "U+2028 written as \\u2028",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"a\\u2028b\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "cb29465fd0037d9d3eb3b9933a543a5b8daa07c2118abf8c8df2118c9f1a5851",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "< written as \\u003c",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\\u003cb>\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "2161165119ec4fe0a0805c9da445037979698c8e02eda006dc703dc7e873024f",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "U+000B written with upper-case hex",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"a\\u000Bb\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "7ec9b55940df8bc3785525be5d3fd1206dca38ef6d956c29901a623896f52446",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "line break written as \\u000a",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"a\\u000ab\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "982f69130e386a387e851670fe894000e69ff8b40a34f372cc57b5e0a555944f",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "non-ASCII written as an escape",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\\u4f60\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "af7725eeba49df9d21b077aab1cf0b463c477ca2946ac18f379b515526acb50c",
+   "error": "NOT_AS_WRITTEN"
+  },
+  {
+   "name": "a line break not escaped",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"a\nb\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "d34d028c5335f031d97cea31d351e2bfb1b150285fae67d451386998559ca650",
+   "error": "NOT_JSON"
+  },
+  {
+   "name": "a lone surrogate escape",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"\\ud800\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "ce188683b1cf633ddb4a815dc6ab423df8e4a1001deff24cf725d2b768e17b76",
+   "error": "NOT_UNICODE"
+  },
+  {
+   "name": "cut off",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"",
+   "sha256": "a6e525d3fd9770b8319847999d2017da11ef7eb73aa7e47446993d6fc7c98956",
+   "error": "NOT_JSON"
+  },
+  {
+   "name": "two lines",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "dcd250737c22c89eff2dd9895b684cd8f650aafab6e0abdbe49c330c83f90d0b",
+   "error": "NOT_JSON"
+  },
+  {
+   "name": "an array, not an object",
+   "line": "[{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}]",
+   "sha256": "4c7cca01ae98dc669c942e2e184b7c01a5bed2bd6ea888cc353f16442f5c3ee8",
+   "error": "FIELDS"
+  },
+  {
+   "name": "type single_choice",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single_choice\",\"options\":[\"A\",\"B\"],\"answer\":\"A\"}",
+   "sha256": "86bf72bbb3653014e77fba7db5a171566b0f2bd192f6565cff1f88a98ee5e5d1",
+   "error": "TYPE"
+  },
+  {
+   "name": "answer not one of the options",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\"],\"answer\":\"C\"}",
+   "sha256": "d0a5489837900b7771f046251bd251f021fd7ea533d6e1bc6974555183ca5e60",
+   "error": "ANSWER_NOT_AN_OPTION"
+  },
+  {
+   "name": "the same option twice",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"A\"],\"answer\":\"A\"}",
+   "sha256": "984bced14e02daf4aa367f30c8499e64b9434d6797356181dea20e8a53002223",
+   "error": "OPTIONS_NOT_DISTINCT"
+  },
+  {
+   "name": "an empty option",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"\"],\"answer\":\"A\"}",
+   "sha256": "c60a609900e9a6c978c9a21cf39d86858cc4648ec1b86e305d43e77c8acad245",
+   "error": "OPTION_EMPTY"
+  },
+  {
+   "name": "single without options",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[],\"answer\":\"A\"}",
+   "sha256": "efa465b5c878a29710c83eb566f3ded10f3fab3f63f57cf667f6033a1375797d",
+   "error": "OPTIONS_COUNT"
+  },
+  {
+   "name": "eleven options",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"single\",\"options\":[\"A\",\"B\",\"C\",\"D\",\"E\",\"F\",\"G\",\"H\",\"I\",\"J\",\"K\"],\"answer\":\"A\"}",
+   "sha256": "d9db873fe2fe5c92839b919efea235c1fb0f9de1cf17ac1d9c8dfe4e07a7e587",
+   "error": "OPTIONS_COUNT"
+  },
+  {
+   "name": "open with options",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"open\",\"options\":[\"x\"],\"answer\":\"x\"}",
+   "sha256": "801b8a918523beb425bd9ebe4ac42d8348a767056a7cc9a2567b8f1ac3b2850c",
+   "error": "OPEN_HAS_OPTIONS"
+  },
+  {
+   "name": "open answer with white space before it",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\" x\"}",
+   "sha256": "e3f36b720e0eff21acb44d33b7062cbc2cedb491411547d6e22a8c474490408b",
+   "error": "ANSWER_NOT_TRIMMED"
+  },
+  {
+   "name": "open answer with a line break after it",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"x\\n\"}",
+   "sha256": "a1999d5b9babcccdb1793d14cc700dc85d4f542c886f1ac06b20fdeb6aa0fd48",
+   "error": "ANSWER_NOT_TRIMMED"
+  },
+  {
+   "name": "open answer empty",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"\"}",
+   "sha256": "c9e35ce2300ffe1cfb24e5abb44b2f5402b2069b33464a770d93b2994462d9af",
+   "error": "ANSWER_EMPTY"
+  },
+  {
+   "name": "open answer of white space only",
+   "line": "{\"v\":\"koinvote-answer-v2\",\"title\":\"T\",\"description\":\"\",\"type\":\"open\",\"options\":[],\"answer\":\"\u3000\"}",
+   "sha256": "b0e717333456779f0dd1d4b2945675cc4923db0def414f5967feb687946d21fd",
+   "error": "ANSWER_EMPTY"
+  }
+ ],
+ "plaintexts": [
+  {
+   "format": 2,
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be",
+   "length": 180,
+   "answer_sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": null
+  },
+  {
+   "format": 2,
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be | account:login",
+   "length": 196,
+   "answer_sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": "login"
+  },
+  {
+   "format": 2,
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be | account:bind",
+   "length": 195,
+   "answer_sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": "bind"
+  },
+  {
+   "format": 1,
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be",
+   "length": 156,
+   "kind": "single",
+   "answer_sha256": "cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": null
+  },
+  {
+   "format": 1,
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be | account:login",
+   "length": 172,
+   "kind": "single",
+   "answer_sha256": "cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": "login"
+  },
+  {
+   "format": 1,
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be | account:bind",
+   "length": 171,
+   "kind": "single",
+   "answer_sha256": "cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": "bind"
+  },
+  {
+   "format": 1,
+   "plaintext": "koinvote.com | type:open | SHA256(69c0bd5adac736f3961a3ff054ac4326486daa67404ac412f0d955edc39e4197) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be",
+   "length": 154,
+   "kind": "open",
+   "answer_sha256": "69c0bd5adac736f3961a3ff054ac4326486daa67404ac412f0d955edc39e4197",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": null
+  },
+  {
+   "name": "v2 with a 64-character event id",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE | ts:1766400000 | nonce:3f9a1c07be",
+   "length": 218,
+   "format": 2,
+   "answer_sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077",
+   "event_id": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": null
+  },
+  {
+   "name": "v2 with a one-character event id, - and _",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:a-_Z9 | ts:1766400000 | nonce:3f9a1c07be",
+   "length": 159,
+   "format": 2,
+   "answer_sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077",
+   "event_id": "a-_Z9",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": null
+  },
+  {
+   "name": "v2 with a 32-character nonce",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+   "length": 202,
+   "format": 2,
+   "answer_sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+   "account": null
+  },
+  {
+   "name": "v2 with an 18-digit ts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:999999999999999999 | nonce:3f9a1c07be",
+   "length": 188,
+   "format": 2,
+   "answer_sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "999999999999999999",
+   "nonce": "3f9a1c07be",
+   "account": null
+  },
+  {
+   "name": "v2 with ts 1",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1 | nonce:3f9a1c07be",
+   "length": 171,
+   "format": 2,
+   "answer_sha256": "27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1",
+   "nonce": "3f9a1c07be",
+   "account": null
+  },
+  {
+   "name": "v1 open with an account part",
+   "plaintext": "koinvote.com | type:open | SHA256(69c0bd5adac736f3961a3ff054ac4326486daa67404ac412f0d955edc39e4197) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be | account:bind",
+   "length": 169,
+   "format": 1,
+   "kind": "open",
+   "answer_sha256": "69c0bd5adac736f3961a3ff054ac4326486daa67404ac412f0d955edc39e4197",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "3f9a1c07be",
+   "account": "bind"
+  },
+  {
+   "name": "v1 with odd but non-empty parts (the v1 rule is not made stricter)",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | event id! | not-a-time | N0NCE:x",
+   "length": 136,
+   "format": 1,
+   "kind": "single",
+   "answer_sha256": "cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7",
+   "event_id": "event id!",
+   "ts": "not-a-time",
+   "nonce": "N0NCE:x",
+   "account": null
+  },
+  {
+   "name": "v1 with six parts whose sixth looks like an account part: it is the nonce",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | account:login",
+   "length": 159,
+   "format": 1,
+   "kind": "single",
+   "answer_sha256": "cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7",
+   "event_id": "01M89SBEMHMABNXKYX4N2SWSVZ",
+   "ts": "1766400000",
+   "nonce": "account:login",
+   "account": null
+  }
+ ],
+ "not_reply_plaintexts": [
+  {
+   "name": "empty",
+   "plaintext": ""
+  },
+  {
+   "name": "v2 with the hash in upper case",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27D54350D074492A0FF9AC51766B0A139F9C47CA1FF50020383FB69471E9C077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a 63-digit hash",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c07) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 without the answer: label",
+   "plaintext": "koinvote.com | type:reply | SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 without the event_id: label",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | 01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 without the ts: label",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 without the nonce: label",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "v2 with ts and nonce swapped",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | nonce:3f9a1c07be | ts:1766400000"
+  },
+  {
+   "name": "v2 with a leading zero in ts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:01766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with ts 0",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:0 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a 19-digit ts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1111111111111111111 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with Arabic-Indic digits in ts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:\u0661\u0667\u0666\u0666\u0664\u0660\u0660\u0660\u0660\u0660 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with full-width digits in ts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:\uff11\uff17\uff16\uff16\uff14\uff10\uff10\uff10\uff10\uff10 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a 65-character event id",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a 33-character nonce",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+  },
+  {
+   "name": "v2 with a colon in the event id",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89:SBEMH | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a dash in the nonce",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a-c07be"
+  },
+  {
+   "name": "v2 with tabs for the spaces of a separator",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ\t|\tts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with no-break spaces in a separator",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ\u00a0|\u00a0ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a line break before the account part",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be\naccount:login"
+  },
+  {
+   "name": "v1 with the hash in upper case",
+   "plaintext": "koinvote.com | type:single | SHA256(CF76C63C79304AAA67895CB2EADBCA4762C4754A2ADFE5E97F6D1A2A8EC836F7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "v1 with a 63-digit hash",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "v1 with an empty event id",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) |  | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "v1 with an empty nonce",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | "
+  },
+  {
+   "name": "edit an event",
+   "plaintext": "koinvote.com | edit | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | ts:1766400000 | nonce:01M89SBEMHMA"
+  },
+  {
+   "name": "change an event's unlock price",
+   "plaintext": "koinvote.com | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | action:update_unlock_price | unlock_price_satoshi:1000 | ts:1766400000 | nonce:01M89SBEMHMA"
+  },
+  {
+   "name": "change an event's result visibility (seven parts)",
+   "plaintext": "koinvote.com | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | action:update_result_visibility | to:public | unlock_price_satoshi:0 | ts:1766400000 | nonce:01M89SBEMHMA"
+  },
+  {
+   "name": "an admin login text",
+   "plaintext": "koinvote.com | type:admin_login | bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4 | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "an admin step-up text",
+   "plaintext": "koinvote.com | type:payout_retry | bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4 | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "a text to start a free event",
+   "plaintext": "koinvote.com|01M89SBEMHMABNXKYX4N2SWSVZ|1766400000|01M89SBEMHMABNXK"
+  },
+  {
+   "name": "a text to start a free event, with its account line",
+   "plaintext": "koinvote.com|01M89SBEMHMABNXKYX4N2SWSVZ|1766400000|01M89SBEMHMABNXK\naccount:login"
+  },
+  {
+   "name": "v2 with a non-digit in ts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:17664x0000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with an empty event id",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id: | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a space in the event id",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89 SBEMH | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with an empty nonce",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:"
+  },
+  {
+   "name": "v2 with an unknown account action",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be | account:merge"
+  },
+  {
+   "name": "v2 with two account parts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be | account:login | account:bind"
+  },
+  {
+   "name": "v2 with an eighth part",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be | account:login | extra"
+  },
+  {
+   "name": "v2 with a trailing space",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be "
+  },
+  {
+   "name": "v2 with a trailing line break",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be\n"
+  },
+  {
+   "name": "v2 with a leading space",
+   "plaintext": " koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with double spaces around a separator",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ  |  ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with another site",
+   "plaintext": "koinvote.org | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with type:single",
+   "plaintext": "koinvote.com | type:single | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v1 with type:reply",
+   "plaintext": "koinvote.com | type:reply | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "v1 with an answer: label",
+   "plaintext": "koinvote.com | type:single | answer:SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "v1 with an unknown account action",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be | account:x"
+  },
+  {
+   "name": "v1 with five parts",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000"
+  },
+  {
+   "name": "the format before 2026-02-11 (option text in place of its hash)",
+   "plaintext": "koinvote.com | type:single | Yes | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "an account login text",
+   "plaintext": "koinvote.com | type:account_login | bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4 | 1766400000 | 3f9a1c07be"
+  },
+  {
+   "name": "v1 with an empty time",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ |  | 3f9a1c07be"
+  },
+  {
+   "name": "v2 with an underscore in the nonce",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a_c07be"
+  },
+  {
+   "name": "v2 with one Arabic-Indic digit among ASCII digits in ts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:17664\u06600000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with one full-width digit among ASCII digits in ts",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:17664\uff100000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v1 whose account part follows an empty part (split, do not strip the ending first)",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | n | | account:login"
+  },
+  {
+   "name": "v2 whose account part follows an empty part",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be | | account:login"
+  },
+  {
+   "name": "v1 with a separator inside the nonce and an account part",
+   "plaintext": "koinvote.com | type:single | SHA256(cf76c63c79304aaa67895cb2eadbca4762c4754a2adfe5e97f6d1a2a8ec836f7) | 01M89SBEMHMABNXKYX4N2SWSVZ | 1766400000 | n | x | account:login"
+  },
+  {
+   "name": "v2 with a line break inside the event id",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBE\nMHMA | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a line break and more after the event id",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ\nanything at all | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a line break after the event id",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ\n | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a line break before the hash",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(\n27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a line break after the hash",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077\n) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a line break after the time",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000\n | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a line break inside the time",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:17664\n00000 | nonce:3f9a1c07be"
+  },
+  {
+   "name": "v2 with a line break after the nonce and an account part",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be\n | account:login"
+  },
+  {
+   "name": "v2 with a line break inside the nonce",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a\nc07be"
+  },
+  {
+   "name": "v2 with a carriage return after the nonce",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be\r"
+  },
+  {
+   "name": "v2 with a line break after the account part",
+   "plaintext": "koinvote.com | type:reply | answer:SHA256(27d54350d074492a0ff9ac51766b0a139f9c47ca1ff50020383fb69471e9c077) | event_id:01M89SBEMHMABNXKYX4N2SWSVZ | ts:1766400000 | nonce:3f9a1c07be | account:login\n"
+  }
+ ]
+}
