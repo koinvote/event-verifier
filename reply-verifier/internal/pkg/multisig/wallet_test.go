@@ -1,10 +1,9 @@
 package multisig_test
 
 // Tests for the multisig wallet check: DeriveWallet, BindWallet, LookupHash
-// and ErrDescriptorInvalid. They were written before the implementation, from
-// koinvote-plans/specs/multisig-wallet-derivation.md (rules 1-10) and the
-// plan's 定案總表, section 4.6 and section 5.5. Every expectation comes from the
-// spec or from public test vectors, never from an implementation:
+// and ErrDescriptorInvalid. Every expectation comes from the rules of the
+// wallet check (rules 1-10) or from public test vectors, never from an
+// implementation:
 //
 //   - BIP-32 test vectors 1, 2, 3 and 5
 //     (bitcoin/bips@c0644a054fd1 bip-0032.mediawiki, "Test Vectors").

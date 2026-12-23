@@ -15,11 +15,11 @@ import (
 	"github.com/btcsuite/btcd/chaincfg"
 )
 
-// The wallet check (specs/multisig-wallet-derivation.md): the browser sends
-// the whole wallet, every signer's extended public key and the non-hardened
-// path from it to the key in the script. DeriveWallet derives the script and
-// its address from that, and the wallet hash the multisig request flow files
-// requests under. Nothing here keeps, logs or returns the extended keys.
+// The wallet check: the browser sends the whole wallet, every signer's
+// extended public key and the non-hardened path from it to the key in the
+// script. DeriveWallet derives the script and its address from that, and the
+// wallet hash the multisig request flow files requests under. Nothing here
+// keeps, logs or returns the extended keys.
 
 // WalletKey is one signer's key as the browser sends it.
 type WalletKey struct {

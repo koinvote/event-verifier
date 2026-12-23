@@ -268,7 +268,7 @@ var releases = []struct {
 	// The second plaintext format (type:reply) is read and its answer
 	// checked through the SHA-256 preimage, and v1 plaintexts with an
 	// account part are read: MINOR (spec 5).
-	{"1.2.0", "5c820d9651825397f3855f274886fb4e16f54c05", "8d4ca95b7be7000efdcc79529d7ef6267eff8f522847037260ed40af81d20a1e"},
+	{"1.2.0", "d6580b24729e3045b3bb5fc5283ba397ed249f0e", "0e946ef5756c6fb68ff91f6c72c9e820d245e5b326fae64a1f5861641c520657"},
 }
 
 func parseVersion(t *testing.T, v string) [3]int {

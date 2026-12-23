@@ -60,7 +60,7 @@
     },
     {
       "path": "internal/pkg/multisig/frontend_golden_test.go",
-      "sha256": "b67d8a7dfaa4b8a52b94ebcdeab63b63c345afaf9c96fc8134345df1a021db5e"
+      "sha256": "d38eb4a37de0d7bd0c4deb9d79363c36b82b752af19ec8165d68e1f00ab991e3"
     },
     {
       "path": "internal/pkg/multisig/full.go",
@@ -160,7 +160,7 @@
     },
     {
       "path": "internal/pkg/multisig/wallet.go",
-      "sha256": "200420c24ac96deca12a098d7398bf4aec382f3b84f4370252f35feb53cb5603"
+      "sha256": "c48687cece0b318006816196ed15706735d44fd78fd79810063660b0fae34f94"
     },
     {
       "path": "internal/pkg/multisig/wallet_origin_limit_test.go",
@@ -168,7 +168,7 @@
     },
     {
       "path": "internal/pkg/multisig/wallet_test.go",
-      "sha256": "12c140a98d268c6cee20f36b83d028a613f88a2f2685d9d3488a494f671e8657"
+      "sha256": "b7802a0c7ee18713a8caefa6571f507daebab0777f8a7549d37a652c07aab7b2"
     },
     {
       "path": "internal/pkg/replytext/answer.go",
