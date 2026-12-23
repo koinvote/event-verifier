@@ -65,6 +65,8 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 	fs.SetOutput(io.Discard)
 	fs.Usage = func() {}
 	sigFile := fs.String("signature-file", "", "")
+	// --answer: ask for the fourth input too, and require it.
+	askAnswer := fs.Bool("answer", false, "")
 	answerFile := fs.String("answer-file", "", "")
 	// --preimage-file (spec 2.2): the SHA-256 preimage line of a
 	// second-format plaintext, read from a file.
@@ -95,6 +97,10 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 	if set["preimage-file"] && set["answer-file"] {
 		return usageError(stderr, "verify-reply: --preimage-file and --answer-file cannot be used together.")
 	}
+	// --answer asks for the fourth input, which either file already gives.
+	if *askAnswer && (set["answer-file"] || set["preimage-file"]) {
+		return usageError(stderr, "verify-reply: --answer cannot be used with --answer-file or --preimage-file.")
+	}
 	var override ed25519.PublicKey
 	if set["receipt-pubkey"] {
 		if !set["receipt"] {
@@ -115,7 +121,8 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		return 0
 	}
 
-	r := &runner{stdout: stdout, stderr: stderr, colour: isCharDevice(stdout), out: outLayout, errOut: errLayout}
+	_, byHand := terminalIn(stdin)
+	r := &runner{stdout: stdout, stderr: stderr, colour: isCharDevice(stdout), byHand: byHand, out: outLayout, errOut: errLayout}
 
 	// --- 2. the receipt -----------------------------------------------------
 	if set["receipt"] {
@@ -141,14 +148,14 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		case err != nil:
 			return r.problem(cannotReadLines("Signature file: cannot read the file: ", err, r.out)...)
 		case tooLarge:
-			return r.problem("Signature file: larger than 65536 bytes.")
+			return r.problem(ownLines("Signature file: larger than 65536 bytes.")...)
 		}
 		s := strings.TrimSpace(string(bytes.TrimPrefix(b, bom)))
 		switch {
 		case s == "":
-			return r.problem("Signature file: it is empty.")
+			return r.problem(ownLines("Signature file: it is empty.")...)
 		case hasInnerSpace(s):
-			return r.problem("Signature file: it must contain only the signature, on one line.")
+			return r.problem(ownLines("Signature file: it must contain only the signature, on one line.")...)
 		}
 		sigFromFile = s
 	}
@@ -159,11 +166,11 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		case err != nil:
 			return r.problem(cannotReadLines("Answer file: cannot read the file: ", err, r.out)...)
 		case tooLarge:
-			return r.problem("Answer file: larger than 65536 bytes.")
+			return r.problem(ownLines("Answer file: larger than 65536 bytes.")...)
 		}
 		s := strings.ReplaceAll(string(bytes.TrimPrefix(b, bom)), "\r\n", "\n")
 		if strings.TrimSpace(s) == "" {
-			return r.problem("Answer file: it is empty.")
+			return r.problem(ownLines("Answer file: it is empty.")...)
 		}
 		answerFromFile = s
 	}
@@ -176,7 +183,7 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		case err != nil:
 			return r.problem(cannotReadLines("Preimage file: cannot read the file: ", err, r.out)...)
 		case tooLarge:
-			return r.problem("Preimage file: larger than 65536 bytes.")
+			return r.problem(ownLines("Preimage file: larger than 65536 bytes.")...)
 		}
 		// Byte for byte (spec 2.2): only the byte order mark an editor may
 		// add and the one line break that ends the file go. Nothing is
@@ -190,9 +197,9 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		}
 		switch {
 		case len(s) > maxLineBytes:
-			return r.problem("Preimage file: larger than 65536 bytes.")
+			return r.problem(ownLines("Preimage file: larger than 65536 bytes.")...)
 		case s == "":
-			return r.problem("Preimage file: it is empty.")
+			return r.problem(ownLines("Preimage file: it is empty.")...)
 		}
 		preimageFromFile = s
 	}
@@ -205,16 +212,25 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 			qs = append(qs, qSignature)
 		}
 	}
-	if !set["answer-file"] && !set["preimage-file"] {
+	// The fourth input, when no file gives it. On a terminal it is asked for
+	// only with --answer; from a file or a pipe its line is read when there
+	// is one, and may be missing or empty. With --answer it must be given,
+	// as the other three must.
+	fileGivesFourth := set["answer-file"] || set["preimage-file"]
+	if !fileGivesFourth && (*askAnswer || !r.byHand) {
 		// The fourth question is the one the plaintext calls for
 		// (spec 2.1): known up front in receipt mode, otherwise once the
 		// plaintext has been given.
 		if r.receipt != nil {
-			qs = append(qs, fourthQuestion(r.receipt.Receipt.Plaintext))
+			qs = append(qs, fourthQuestion(r.receipt.Receipt.Plaintext, *askAnswer))
 		} else {
-			qs = append(qs, question{choose: fourthQuestion})
+			qs = append(qs, question{choose: func(plaintext string) question { return fourthQuestion(plaintext, *askAnswer) }})
 		}
 	}
+	// answerLeftOut: used by hand, the answer was neither asked for (no
+	// --answer) nor given by a file. The result then says nothing about it:
+	// no Plaintext line and no "Answer: not checked.".
+	answerLeftOut := r.byHand && !*askAnswer && !fileGivesFourth
 	in := r.read(stdin, qs)
 	if in.cancelled {
 		_, _ = io.WriteString(stderr, "\nCancelled.\n")
@@ -224,7 +240,7 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		return r.problem(cannotReadLines(in.unreadableName+": cannot read the input: ", in.unreadable, r.out)...)
 	}
 	if in.problem != "" {
-		return r.problem(in.problem)
+		return r.problem(ownLines(in.problem)...)
 	}
 	answers := map[string]typed{}
 	for i, q := range in.asked {
@@ -266,9 +282,9 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 	pt, ptOK := check.ParsePlaintext(plaintext)
 	switch {
 	case ptOK && pt.Format == 1 && set["preimage-file"]:
-		return r.problem("Preimage file: this plaintext names its answer by the answer's own SHA-256; use --answer-file.")
+		return r.problem(ownLines("Preimage file: this plaintext names its answer by the answer's own SHA-256; use --answer-file.")...)
 	case ptOK && pt.Format == 2 && set["answer-file"]:
-		return r.problem("Answer file: this plaintext names its answer together with the question; use --preimage-file.")
+		return r.problem(ownLines("Answer file: this plaintext names its answer together with the question; use --preimage-file.")...)
 	}
 
 	// --- 6. cut off ---------------------------------------------------------
@@ -288,12 +304,12 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		cut = append(cut, preimageTooLongLine(preimageLine.nbytes))
 	}
 	if len(cut) > 0 {
-		return r.problem(cut...)
+		return r.problem(ownLines(cut...)...)
 	}
 
 	// --- 7. the address -----------------------------------------------------
 	if p := check.CheckAddress(address); p != check.AddressOK {
-		return r.problem(addressLine(p))
+		return r.problem(ownLines(addressLine(p))...)
 	}
 
 	// --- 8. the signature ---------------------------------------------------
@@ -302,33 +318,38 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 	sigOutcome := sr.Outcome()
 	if sigTyped && in.fallback && looksCutOff(sigLine.runes, sigLine.nbytes, true, sigOutcome == check.Valid) {
 		sigOutcome = check.CouldNotCheck
-		rep.add(sigOutcome, signatureCutLine(sigLine.runes))
+		rep.add(sigOutcome, ownLines(signatureCutLine(sigLine.runes))...)
 	} else {
 		rep.add(sigOutcome, signatureLines(sr, r.out)...)
 	}
 
 	// --- 9. the plaintext and the answer ------------------------------------
-	// The Plaintext line has no outcome of its own (spec 2.5).
-	if ptOK {
-		rep.note(plaintextLines(pt)...)
+	// The Plaintext line has no outcome of its own (spec 2.5). It tells what
+	// the answer is checked against, and is left out with the answer.
+	if ptOK && !answerLeftOut {
+		rep.note(ownLines(plaintextLines(pt)...)...)
 	}
 	switch {
 	case answer == "":
-		rep.note("Answer: not checked.")
+		if !answerLeftOut {
+			rep.note(ownLines("Answer: not checked.")...)
+		}
+		// Printed in either case: it is about the plaintext that was
+		// signed, not about the answer.
 		if !ptOK {
-			rep.note("Note: the plaintext is not in the Koinvote reply format.")
+			rep.note(ownLines("Note: the plaintext is not in the Koinvote reply format.")...)
 		}
 	case !ptOK:
-		rep.add(check.CouldNotCheck, "Answer: not checked; the plaintext is not in the Koinvote reply format.")
+		rep.add(check.CouldNotCheck, ownLines("Answer: not checked; the plaintext is not in the Koinvote reply format.")...)
 	case pt.Format == 2:
 		// Both checks are made and both reported (spec 1.2): the form
 		// first, then the hash.
 		res := check.CheckPreimage(pt, answer)
 		if !res.Canonical {
-			rep.add(check.NotValid, preimageFormLine(res.Reason))
+			rep.add(check.NotValid, ownLines(preimageFormLine(res.Reason))...)
 		}
 		if !res.Matches {
-			rep.add(check.NotValid, preimageNoLines(res.SHA256, pt.AnswerHash)...)
+			rep.add(check.NotValid, ownLines(preimageNoLines(res.SHA256, pt.AnswerHash)...)...)
 		}
 		if res.Outcome == check.Valid {
 			// The question is shown only under a signature (and a
@@ -348,11 +369,11 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 		named := hex.EncodeToString(pt.AnswerHash[:])
 		switch {
 		case err != nil: // ParsePlaintext gives only the kinds AnswerHash takes
-			rep.add(check.CouldNotCheck, "Answer: not checked; the plaintext is not in the Koinvote reply format.")
+			rep.add(check.CouldNotCheck, ownLines("Answer: not checked; the plaintext is not in the Koinvote reply format.")...)
 		case h == pt.AnswerHash:
-			rep.add(check.Valid, "Answer: matches. Its SHA-256 ("+named+") is the one in the plaintext.")
+			rep.add(check.Valid, ownLines("Answer: matches. Its SHA-256 ("+named+") is the one in the plaintext.")...)
 		case answerTyped && in.fallback && looksCutOff(answerLine.runes, answerLine.nbytes, true, false):
-			rep.add(check.CouldNotCheck, answerCutLine(answerLine.runes))
+			rep.add(check.CouldNotCheck, ownLines(answerCutLine(answerLine.runes))...)
 		default:
 			lines := []string{
 				"Answer: does NOT match. Its SHA-256 is " + hex.EncodeToString(h[:]) + "; the plaintext names " + named + ".",
@@ -361,29 +382,33 @@ func Run(info BuildInfo, args []string, stdin io.Reader, stdout, stderr io.Write
 			if pt.Kind == check.KindOpen {
 				lines = append(lines, "  If the answer has more than one line, save it in a text file and run again with --answer-file <file>.")
 			}
-			rep.add(check.NotValid, lines...)
+			rep.add(check.NotValid, ownLines(lines...)...)
 		}
 	}
 
 	// --- 10. the result -----------------------------------------------------
-	return rep.print(stdout, r.colour, r.out.narrow)
+	return rep.print(stdout, r.colour, r.out, r.errOut, r.byHand)
 }
 
 // fourthQuestion is the question a plaintext calls for after the signature
 // (spec 2.1): the SHA-256 preimage for the second format; the answer's text
 // for the first, and for a plaintext that is not a Koinvote reply's, as
-// before.
-func fourthQuestion(plaintext string) question {
+// before. required is set with --answer: the question must then be answered,
+// and a missing line is reported as the other questions' are.
+func fourthQuestion(plaintext string, required bool) question {
+	q := qAnswer
 	if p, ok := check.ParsePlaintext(plaintext); ok && p.Format == 2 {
-		return qPreimage
+		q = qPreimage
 	}
-	return qAnswer
+	q.required = required
+	return q
 }
 
 // runner holds what the steps of Run share.
 type runner struct {
 	stdout, stderr io.Writer
 	colour         bool
+	byHand         bool                 // stdin is a terminal: the tool is used by hand
 	receipt        *check.ReceiptResult // set once a receipt has been checked
 	out, errOut    layout               // of stdout and of stderr
 }
@@ -403,30 +428,49 @@ func (r *runner) newReport() *report {
 // been checked its line comes first, as the receipt's check does not depend
 // on the input that failed, and it may be what fails (spec §11: the receipt
 // line is printed above an address problem).
-func (r *runner) problem(lines ...string) int {
+func (r *runner) problem(lines ...resultLine) int {
 	rep := r.newReport()
 	rep.add(check.CouldNotCheck, lines...)
-	return rep.print(r.stdout, r.colour, r.out.narrow)
+	return rep.print(r.stdout, r.colour, r.out, r.errOut, r.byHand)
+}
+
+// terminalIn returns stdin as a file when it is a terminal: the questions are
+// then asked there, and otherwise read one line each.
+func terminalIn(stdin io.Reader) (*os.File, bool) {
+	f, ok := stdin.(*os.File)
+	if !ok || f == nil || !term.IsTerminal(int(f.Fd())) {
+		return nil, false
+	}
+	return f, true
 }
 
 // read reads the answers to qs: on the terminal when stdin is one, otherwise
 // one line each.
 func (r *runner) read(stdin io.Reader, qs []question) readResult {
-	if len(qs) == 0 {
-		return readResult{}
-	}
-	f, ok := stdin.(*os.File)
-	if !ok || f == nil || !term.IsTerminal(int(f.Fd())) {
+	f, ok := terminalIn(stdin)
+	if !ok {
+		if len(qs) == 0 {
+			return readResult{}
+		}
 		return readPipe(stdin, qs)
 	}
 
 	if r.receipt != nil {
-		// Which reply the answer is for (spec §2.6). The values come from
-		// a file and are not checked yet: they are shown as any text that
-		// came in (spec 6.6 rule two, place 3).
+		// Which reply is checked (spec §2.6), shown whether or not a
+		// question follows. The values come from a file and are not
+		// checked yet: they are shown as any text that came in (spec 6.6
+		// rule two, place 3).
 		rc := r.receipt.Receipt
 		summary := append(r.errOut.wrap("Bitcoin address: ", shownValue(rc.Addr)), r.errOut.wrap("Plaintext: ", shownValue(rc.Plaintext))...)
 		_, _ = io.WriteString(r.stderr, strings.Join(summary, "\n")+"\n")
+	}
+	if len(qs) == 0 {
+		// Nothing to ask (receipt mode without --answer): the blank line
+		// before the result, as after the questions.
+		if r.receipt != nil {
+			_, _ = io.WriteString(r.stderr, "\n")
+		}
+		return readResult{}
 	}
 
 	s := &session{fd: int(f.Fd())}

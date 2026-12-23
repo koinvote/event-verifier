@@ -105,20 +105,21 @@ func TestInteractiveRuleThree(t *testing.T) {
 	// and one character more.
 	for _, c := range []struct {
 		name   string
+		args   []string
 		before []string // lines given first
 		prompt string
 	}{
-		{"address", nil, promptAddress},
-		{"plaintext", []string{"bc1q"}, promptPlaintext},
-		{"signature", []string{"bc1q", "p"}, promptSignature},
-		{"answer", []string{"bc1q", "p", "s"}, promptAnswer},
-		{"preimage", []string{r2.address, r2.plaintext, r2.signature}, promptPreimage},
+		{"address", nil, nil, promptAddress},
+		{"plaintext", nil, []string{"bc1q"}, promptPlaintext},
+		{"signature", nil, []string{"bc1q", "p"}, promptSignature},
+		{"answer", []string{"--answer"}, []string{"bc1q", "p", "s"}, promptAnswer},
+		{"preimage", []string{"--answer"}, []string{r2.address, r2.plaintext, r2.signature}, promptPreimage},
 	} {
 		for _, extra := range []int{0, 1} {
 			c := c
 			content := strings.Repeat("x", budget(c.prompt)+extra)
 			t.Run(fmt.Sprintf("%s, %d characters", c.name, len(content)), func(t *testing.T) {
-				s := startSession(t, bin, stdoutPipe)
+				s := startSession(t, bin, stdoutPipe, c.args...)
 				prompts := []string{promptAddress, promptPlaintext, promptSignature}
 				for i, l := range c.before {
 					s.waitFor(prompts[i], 1)
@@ -192,7 +193,7 @@ func TestInteractiveRuleThree(t *testing.T) {
 			pad()
 		}
 		pasted = strings.TrimRight(pasted, " ")
-		s := startSession(t, bin, stdoutSamePty)
+		s := startSession(t, bin, stdoutSamePty, "--answer")
 		s.waitFor(promptAddress, 1)
 		s.send(k.Address + "\r")
 		s.waitFor(promptPlaintext, 1)
@@ -206,7 +207,7 @@ func TestInteractiveRuleThree(t *testing.T) {
 		assertNotFolded(t, "waiting at the answer", s.term.String(), 80)
 		assertRowsStartWithPrompts(t, "waiting at the answer", rows)
 		assertEchoRow(t, "the signature's row", rows, promptSignature, pasted)
-		s.send("\r")
+		s.send("x\r")
 		s.finish()
 		var own []string
 		for _, l := range renderScreen(s.term.String()) {
@@ -220,7 +221,7 @@ func TestInteractiveRuleThree(t *testing.T) {
 	// Spec 6.6 (what was not held): the echo sends a "?" for a tab, a byte
 	// that is not UTF-8, U+2800, U+3164 and a variation selector.
 	t.Run("the echo of characters that are not shown", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		for _, l := range []string{"bc1q", "p", "s"} {
 			s.send(l + "\r")
 		}
@@ -282,7 +283,7 @@ func TestInteractiveReceiptSummary(t *testing.T) {
 		c := c
 		t.Run(c.name, func(t *testing.T) {
 			receipt := signedReceiptFile(t, "1.0", c.addr, c.plaintext, k.Signature)
-			s := startSession(t, bin, stdoutPipe, "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
+			s := startSession(t, bin, stdoutPipe, "--answer", "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
 			s.waitFor(promptAnswer, 1)
 			s.settle()
 			term := s.term.String()
@@ -296,7 +297,7 @@ func TestInteractiveReceiptSummary(t *testing.T) {
 			if ia, ip, iq := summaryIndexes(t, term, c.addr, c.plaintext, promptAnswer); ia < 0 || ip < 0 || !(ia < ip && ip < iq) {
 				t.Errorf("want the receipt's address, then its plaintext, as shown, then the prompt; screen %q", renderScreen(term))
 			}
-			s.send("\r")
+			s.send("\x03")
 			s.finish()
 		})
 	}

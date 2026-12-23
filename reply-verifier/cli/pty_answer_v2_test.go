@@ -16,7 +16,8 @@ import (
 )
 
 // answerV2 goes through the questions for a second-format plaintext: the
-// fourth prompt is the preimage's.
+// fourth prompt is the preimage's. The session must have been started with
+// --answer.
 func (s *session) answerV2(r reply, fourth string) {
 	s.t.Helper()
 	s.waitFor(promptAddress, 1)
@@ -37,7 +38,7 @@ func TestInteractiveAnswerV2(t *testing.T) {
 
 	// Spec 2.1: the fourth question depends on the plaintext.
 	t.Run("the preimage prompt for a second-format plaintext", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerV2(r, line)
 		s.expectExit(0)
 		s.expectStdoutV2(v2Passed(t, line, ""))
@@ -56,7 +57,7 @@ func TestInteractiveAnswerV2(t *testing.T) {
 	})
 	t.Run("the answer prompt for a first-format plaintext with an account part", func(t *testing.T) {
 		r1 := signedReply(t, v1Plaintext("single", sha("Yes"), "login"))
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerAll(r1.address, r1.plaintext, r1.signature, "Yes")
 		s.expectExit(0)
 		s.expectStdout(v0 + ssOK("BIP-137") + pV1 + pLogin + anOK(sha("Yes")))
@@ -64,20 +65,25 @@ func TestInteractiveAnswerV2(t *testing.T) {
 			t.Error("the preimage prompt was shown for a first-format plaintext")
 		}
 	})
-	t.Run("Enter on the preimage skips it", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+	// With --answer the preimage is to be given: Enter on an empty line
+	// asks for it again, and Ctrl-D ends the input as at the other
+	// questions.
+	t.Run("Enter on the preimage asks for it again", func(t *testing.T) {
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerV2(r, "")
+		s.waitFor(promptPreimage, 2)
+		s.send(line + "\r")
 		s.expectExit(0)
-		s.expectStdout(v0 + ssOK("BIP-137") + pV2 + anSkip)
+		s.expectStdoutV2(v2Passed(t, line, ""))
 	})
-	t.Run("Ctrl-D on the preimage skips it", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+	t.Run("Ctrl-D on the preimage ends the input", func(t *testing.T) {
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.waitFor(promptAddress, 1)
 		s.send(r.address + "\r" + r.plaintext + "\r" + r.signature + "\r")
 		s.waitFor(promptPreimage, 1)
 		s.send("\x04")
-		s.expectExit(0)
-		s.expectStdout(v0 + ssOK("BIP-137") + pV2 + anSkip)
+		s.expectExit(2)
+		s.expectStdout(v2 + "SHA-256 preimage: missing.\n")
 	})
 
 	// Spec 2.3: the preimage is not held to 4,096 characters.
@@ -92,7 +98,7 @@ func TestInteractiveAnswerV2(t *testing.T) {
 			t.Fatalf("longest vector is %d characters", len(v.Preimage))
 		}
 		rv := v2Reply(t, v.Preimage, "")
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerV2(rv, v.Preimage)
 		s.expectExit(0)
 		s.expectStdoutV2(v2Passed(t, v.Preimage, ""))
@@ -101,13 +107,13 @@ func TestInteractiveAnswerV2(t *testing.T) {
 		q := replytext.Question{Title: strings.Repeat("長", 20000-200), Type: replytext.TypeOpen}
 		long := answerLine(t, q, "ok")
 		rl := v2Reply(t, long, "")
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerV2(rl, long)
 		s.expectExit(0)
 		s.expectStdoutV2(v2Passed(t, long, ""))
 	})
 	t.Run("a preimage of more than 65,536 bytes", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerV2(r, line+strings.Repeat("x", 70000-len(line)))
 		s.expectExit(2)
 		// K is the number of bytes of the line typed, those past the limit
@@ -122,7 +128,7 @@ func TestInteractiveAnswerV2(t *testing.T) {
 	t.Run("a preimage holding U+007F", func(t *testing.T) {
 		v := validVector(t, f, "\u007f")
 		rv := v2Reply(t, v.Preimage, "")
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerV2(rv, v.Preimage)
 		s.expectExit(1)
 		out := s.stdout.String()
@@ -152,7 +158,7 @@ func TestInteractiveAnswerV2(t *testing.T) {
 	// plaintext calls for.
 	t.Run("--receipt with a second-format plaintext asks for the preimage", func(t *testing.T) {
 		receipt := signedReceiptFile(t, "1.0", r.address, r.plaintext, r.signature)
-		s := startSession(t, bin, stdoutPipe, "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
+		s := startSession(t, bin, stdoutPipe, "--answer", "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
 		s.waitFor(promptPreimage, 1)
 		term := s.term.String()
 		ia, ip, iq := summaryIndexes(t, term, r.address, r.plaintext, promptPreimage)
@@ -170,7 +176,7 @@ func TestInteractiveAnswerV2(t *testing.T) {
 	t.Run("--receipt with a first-format plaintext asks for the answer", func(t *testing.T) {
 		r1 := signedReply(t, v1Plaintext("open", sha("an answer"), "bind"))
 		receipt := signedReceiptFile(t, "1.0", r1.address, r1.plaintext, r1.signature)
-		s := startSession(t, bin, stdoutPipe, "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
+		s := startSession(t, bin, stdoutPipe, "--answer", "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
 		s.waitFor(promptAnswer, 1)
 		s.send("an answer\r")
 		s.expectExit(0)
@@ -188,7 +194,7 @@ func (s *session) expectStdoutV2(want string) {
 	if !s.finished {
 		s.t.Fatal("expectStdoutV2 before finish")
 	}
-	want = withVerdictLast(want)
+	want = s.expected(want)
 	got := s.stdout.String()
 	if normDetail(unwrapped(got)) != normDetail(unwrapped(want)) {
 		s.t.Errorf("stdout, values joined\n got: %q\nwant: %q", unwrapped(got), unwrapped(want))
@@ -266,7 +272,7 @@ func TestInteractiveEchoAndLimits(t *testing.T) {
 		}
 		line := answerLine(t, q, "Yes")
 		r := v2Reply(t, line, "")
-		s = startSession(t, bin, stdoutPipe)
+		s = startSession(t, bin, stdoutPipe, "--answer")
 		s.answerV2(r, line)
 		s.expectExit(0)
 		s.expectStdoutV2(v2Passed(t, line, ""))
@@ -280,11 +286,11 @@ func TestInteractiveEchoAndLimits(t *testing.T) {
 		k := qrSig(t, "krux-84-0-0")
 		crafted := k.Message + " \x1b[2J\u009b1;31m\u202e"
 		receipt := signedReceiptFile(t, "1.0", k.Address, crafted, k.Signature)
-		s := startSession(t, bin, stdoutPipe, "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
+		s := startSession(t, bin, stdoutPipe, "--answer", "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
 		s.waitFor(promptAnswer, 1)
 		term := s.term.String()
 		assertCleanEcho(t, "the receipt's summary", term[:strings.Index(term, promptAnswer)])
-		s.send("\r")
+		s.send("\x03")
 		s.finish()
 	})
 
@@ -295,14 +301,14 @@ func TestInteractiveEchoAndLimits(t *testing.T) {
 		account := account
 		r := v2Reply(t, line, account)
 		t.Run("account:"+account+" asks for the preimage", func(t *testing.T) {
-			s := startSession(t, bin, stdoutPipe)
+			s := startSession(t, bin, stdoutPipe, "--answer")
 			s.answerV2(r, line)
 			s.expectExit(0)
 			s.expectStdoutV2(v2Passed(t, line, account))
 		})
 		t.Run("a receipt with account:"+account+" asks for the preimage", func(t *testing.T) {
 			receipt := signedReceiptFile(t, "1.0", r.address, r.plaintext, r.signature)
-			s := startSession(t, bin, stdoutPipe, "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
+			s := startSession(t, bin, stdoutPipe, "--answer", "--receipt", receipt, "--receipt-pubkey", testReceiptPubKeyBase64())
 			s.waitFor(promptPreimage, 1)
 			s.send(line + "\r")
 			s.expectExit(0)
@@ -333,7 +339,7 @@ func TestInteractiveEchoAndLimits(t *testing.T) {
 		t.Run("a preimage of "+c.name, func(t *testing.T) {
 			line := lineOfBytes(t, c.n, c.at)
 			r := v2Reply(t, line, "")
-			s := startSession(t, bin, stdoutPipe)
+			s := startSession(t, bin, stdoutPipe, "--answer")
 			s.answerV2(r, line)
 			if c.ok {
 				s.expectExit(0)

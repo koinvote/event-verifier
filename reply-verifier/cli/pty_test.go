@@ -36,7 +36,8 @@ const (
 	promptAddress   = "Bitcoin address: "
 	promptPlaintext = "Plaintext: "
 	promptSignature = "Signature: "
-	promptAnswer    = "Answer text (optional, press Enter to skip): "
+	// Asked with --answer only, and then to be answered.
+	promptAnswer = "Answer text: "
 
 	ptyDeadline = 10 * time.Second
 )
@@ -81,7 +82,23 @@ type session struct {
 	deadline time.Time
 	finished bool
 	code     int
+
+	// The program's stdout: a pipe, or a terminal of outCols columns (0: one
+	// that reports no width). Its stderr, where the prompts and the echo go:
+	// a terminal of errCols columns (0: one that reports no width), or with
+	// errCols below 0 a pipe.
+	mode    stdoutMode
+	outCols int
+	errCols int
 }
+
+// stdoutSized reports whether the session's stdout is a terminal whose
+// width the program can find: the tool's own lines are then broken.
+func (s *session) stdoutSized() bool { return s.mode != stdoutPipe && s.outCols > 0 }
+
+// mayPrintOnce reports whether the verdict may be printed once: only when
+// stdout and stderr are both terminals whose width the program can find.
+func (s *session) mayPrintOnce() bool { return s.stdoutSized() && s.errCols > 0 }
 
 func getTermios(t *testing.T, f *os.File) *unix.Termios {
 	t.Helper()
@@ -120,6 +137,10 @@ func startSessionSizes(t *testing.T, bin string, mode stdoutMode, cols, outCols 
 		t: t, ptmx: ptmx, tty: tty,
 		copied: make(chan struct{}), copied2: make(chan struct{}), exited: make(chan struct{}),
 		deadline: time.Now().Add(ptyDeadline),
+		mode:     mode, outCols: outCols, errCols: cols,
+	}
+	if mode == stdoutSamePty {
+		s.outCols = cols
 	}
 	s.before = getTermios(t, tty)
 
@@ -255,9 +276,11 @@ func (s *session) finish() int {
 	}
 	s.finished = true
 	compareTermios(s.t, s.before, after)
-	// Whatever the run, what it printed on stdout ends with its verdict
-	// (answer v2 spec 6.1 item 2); a cancelled run prints nothing.
-	assertVerdictLast(s.t, "stdout", strings.ReplaceAll(s.stdout.String(), "\r\n", "\n"))
+	// Whatever the run, what it printed on stdout starts with its verdict;
+	// it is repeated as the last line, but may not be when stdout is a
+	// terminal whose width the program finds (assertVerdict). A cancelled
+	// run prints nothing.
+	assertVerdict(s.t, "stdout", strings.ReplaceAll(s.stdout.String(), "\r\n", "\n"), s.mayPrintOnce())
 
 	ws, ok := s.cmd.ProcessState.Sys().(syscall.WaitStatus)
 	if !ok {
@@ -321,14 +344,17 @@ func (s *session) expectStdout(want string) {
 	if !s.finished {
 		s.t.Fatal("expectStdout before finish")
 	}
-	// The verdict is repeated on the last line (answer v2 spec 6.1 item 2).
-	want = withVerdictLast(want)
+	// The verdict is repeated as the last line, but for a result of the
+	// tool's own words only on a terminal whose width the program finds
+	// (expected).
+	want = s.expected(want)
 	if got := s.stdout.String(); normDetail(got) != normDetail(want) {
 		s.t.Errorf("stdout\n got: %q\nwant: %q\n--- terminal ---\n%q", got, want, s.term.String())
 	}
 }
 
-// answerAll goes through the four questions, one line per prompt.
+// answerAll goes through the four questions, one line per prompt: the
+// session must have been started with --answer.
 func (s *session) answerAll(address, plaintext, sig, answer string) {
 	s.t.Helper()
 	s.waitFor(promptAddress, 1)
@@ -361,7 +387,7 @@ func TestInteractive(t *testing.T) {
 
 	// D-48.
 	t.Run("D48 prompts in order on the terminal, results on stdout", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.waitFor(promptAddress, 1)
 		s.assertRaw()
 		s.answerAll(r.Address, r.Plaintext, r.Full, "Yes")
@@ -399,7 +425,7 @@ func TestInteractive(t *testing.T) {
 		if len(r15.Full) < 2200 {
 			t.Fatalf("15-of-15 full is %d characters", len(r15.Full))
 		}
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerAll(r15.Address, r15.Plaintext, r15.Full, "Yes")
 		s.expectExit(0)
 		s.expectStdout(v0 + msOK(15, 15, 15) + pV1 + anOK(r15.AnswerHash))
@@ -408,7 +434,8 @@ func TestInteractive(t *testing.T) {
 	// D-50.
 	t.Run("D50 4,500-character signature is reported cut off", func(t *testing.T) {
 		s := startSession(t, bin, stdoutPipe)
-		s.answerAll(r.Address, r.Plaintext, "ful"+strings.Repeat("A", 4497), "")
+		s.answerThree(r.Address, r.Plaintext, "ful"+strings.Repeat("A", 4497))
+		s.exitsWithoutAsking(fourthPrompts...)
 		s.expectExit(2)
 		// §2.3 item 9: K is the component's limit C (>= 4,096) or the whole
 		// line if C is larger.
@@ -428,7 +455,7 @@ func TestInteractive(t *testing.T) {
 			t.Fatalf("answer is %d bytes", len(string(answer)))
 		}
 		rp := openReply(t, string(answer))
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerAll(rp.address, rp.plaintext, rp.signature, string(answer))
 		s.expectExit(0)
 		s.expectStdout(v0 + ssOK("BIP-137") + pV1 + anOK(sha(string(answer))))
@@ -436,7 +463,7 @@ func TestInteractive(t *testing.T) {
 
 	// D-52, §2.3 item 3: both backspace bytes, by rune.
 	t.Run("D52 backspace", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerAll(
 			r.Address[:4]+"X\x7f"+r.Address[4:],
 			r.Plaintext[:10]+"ZZ\x08\x08"+r.Plaintext[10:],
@@ -448,8 +475,10 @@ func TestInteractive(t *testing.T) {
 	})
 
 	// D-53, §2.3 item 8.
+	// With --answer the fourth question is to be answered as the other
+	// three are.
 	t.Run("D53 empty Enter repeats the prompt", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.waitFor(promptAddress, 1)
 		s.send("\r")
 		s.waitFor(promptAddress, 2)
@@ -465,19 +494,21 @@ func TestInteractive(t *testing.T) {
 		s.waitFor(promptSignature, 2)
 		s.send(r.Full + "\r")
 		s.waitFor(promptAnswer, 1)
-		s.send("\r") // optional: accepted empty
+		s.send("\r")
+		s.waitFor(promptAnswer, 2)
+		s.send("Yes\r")
 		s.expectExit(0)
-		s.expectStdout(v0 + msOK(2, 3, 2) + pV1 + anSkip)
+		s.expectStdout(ok)
 
 		rows := renderScreen(s.term.String())
 		if n := len(promptRows(rows, promptAddress)); n != 3 {
 			t.Errorf("address prompt shown on %d rows, want 3", n)
 		}
-		if n := len(promptRows(rows, promptAnswer)); n != 1 {
-			t.Errorf("answer prompt shown on %d rows, want 1 (it is optional)", n)
+		if n := len(promptRows(rows, promptAnswer)); n != 2 {
+			t.Errorf("answer prompt shown on %d rows, want 2", n)
 		}
 		// Nothing else on the rows of a prompt that was asked again.
-		for _, p := range []string{promptAddress, promptPlaintext, promptSignature} {
+		for _, p := range []string{promptAddress, promptPlaintext, promptSignature, promptAnswer} {
 			at := promptRows(rows, p)
 			for _, i := range at[:len(at)-1] {
 				if rows[i] != strings.TrimRight(p, " ") {
@@ -490,18 +521,19 @@ func TestInteractive(t *testing.T) {
 	// D-54, §2.3 item 4.
 	for _, at := range []struct {
 		name   string
+		args   []string
 		before []string // lines answered before Ctrl-C
 		typed  string   // typed on the line, then Ctrl-C
 	}{
-		{"address", nil, ""},
-		{"address, mid-line", nil, "bc1q"},
-		{"plaintext", []string{r.Address}, ""},
-		{"signature", []string{r.Address, r.Plaintext}, "ful"},
-		{"answer", []string{r.Address, r.Plaintext, r.Full}, ""},
+		{"address", nil, nil, ""},
+		{"address, mid-line", nil, nil, "bc1q"},
+		{"plaintext", nil, []string{r.Address}, ""},
+		{"signature", nil, []string{r.Address, r.Plaintext}, "ful"},
+		{"answer", []string{"--answer"}, []string{r.Address, r.Plaintext, r.Full}, ""},
 	} {
 		at := at
 		t.Run("D54 Ctrl-C at the "+at.name, func(t *testing.T) {
-			s := startSession(t, bin, stdoutPipe)
+			s := startSession(t, bin, stdoutPipe, at.args...)
 			prompts := []string{promptAddress, promptPlaintext, promptSignature, promptAnswer}
 			for i, line := range at.before {
 				s.waitFor(prompts[i], 1)
@@ -518,20 +550,23 @@ func TestInteractive(t *testing.T) {
 	}
 
 	// D-55, §2.3 item 5.
+	// With --answer the fourth question is to be answered: Ctrl-D there
+	// ends the input as it does at the other three.
 	t.Run("D55 Ctrl-D", func(t *testing.T) {
 		for _, c := range []struct {
 			name   string
+			args   []string
 			before []string
 			stdout string
 			code   int
 		}{
-			{"address", nil, v2 + "Bitcoin address: missing.\n", 2},
-			{"plaintext", []string{r.Address}, v2 + "Plaintext: missing.\n", 2},
-			{"signature", []string{r.Address, r.Plaintext}, v2 + "Signature: missing.\n", 2},
-			{"answer", []string{r.Address, r.Plaintext, r.Full}, v0 + msOK(2, 3, 2) + pV1 + anSkip, 0},
+			{"address", nil, nil, v2 + "Bitcoin address: missing.\n", 2},
+			{"plaintext", nil, []string{r.Address}, v2 + "Plaintext: missing.\n", 2},
+			{"signature", nil, []string{r.Address, r.Plaintext}, v2 + "Signature: missing.\n", 2},
+			{"answer", []string{"--answer"}, []string{r.Address, r.Plaintext, r.Full}, v2 + "Answer text: missing.\n", 2},
 		} {
 			t.Run(c.name, func(t *testing.T) {
-				s := startSession(t, bin, stdoutPipe)
+				s := startSession(t, bin, stdoutPipe, c.args...)
 				prompts := []string{promptAddress, promptPlaintext, promptSignature, promptAnswer}
 				for i, line := range c.before {
 					s.waitFor(prompts[i], 1)
@@ -548,19 +583,20 @@ func TestInteractive(t *testing.T) {
 	// D-56, §2.3 item 11.
 	for _, c := range []struct {
 		name   string
+		args   []string
 		sig    syscall.Signal
 		code   int
 		answer int // questions answered first
 	}{
-		{"SIGTERM at the address", syscall.SIGTERM, 143, 0},
-		{"SIGTERM at the signature", syscall.SIGTERM, 143, 2},
-		{"SIGHUP at the address", syscall.SIGHUP, 129, 0},
-		{"SIGHUP at the answer", syscall.SIGHUP, 129, 3},
-		{"SIGINT at the plaintext", syscall.SIGINT, 130, 1},
+		{"SIGTERM at the address", nil, syscall.SIGTERM, 143, 0},
+		{"SIGTERM at the signature", nil, syscall.SIGTERM, 143, 2},
+		{"SIGHUP at the address", nil, syscall.SIGHUP, 129, 0},
+		{"SIGHUP at the answer", []string{"--answer"}, syscall.SIGHUP, 129, 3},
+		{"SIGINT at the plaintext", nil, syscall.SIGINT, 130, 1},
 	} {
 		c := c
 		t.Run("D56 "+c.name, func(t *testing.T) {
-			s := startSession(t, bin, stdoutPipe)
+			s := startSession(t, bin, stdoutPipe, c.args...)
 			prompts := []string{promptAddress, promptPlaintext, promptSignature, promptAnswer}
 			for i, line := range []string{r.Address, r.Plaintext, r.Full}[:c.answer] {
 				s.waitFor(prompts[i], 1)
@@ -593,12 +629,13 @@ func TestInteractive(t *testing.T) {
 	})
 	t.Run("D57 terminal restored after an address problem", func(t *testing.T) {
 		s := startSession(t, bin, stdoutPipe)
-		s.answerAll(strings.ToUpper(r.Address), r.Plaintext, r.Full, "")
+		s.answerThree(strings.ToUpper(r.Address), r.Plaintext, r.Full)
+		s.exitsWithoutAsking(fourthPrompts...)
 		s.expectExit(2)
 		s.expectStdout(v2 + aCanon)
 	})
 	t.Run("D57 terminal restored after a failed verification", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerAll(r.Address, r.Plaintext, r.Full, "No")
 		s.expectExit(1)
 		s.expectStdout(v1 + msOK(2, 3, 2) + pV1 + anNO(sha("No"), r.AnswerHash, false))
@@ -606,7 +643,7 @@ func TestInteractive(t *testing.T) {
 
 	// D-58, §2.3 item 6.
 	t.Run("D58 bracketed paste markers and arrow keys", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.answerAll(
 			r.Address+"\x1b[D\x1b[C",
 			"\x1b[200~"+r.Plaintext+"\x1b[201~",
@@ -617,7 +654,7 @@ func TestInteractive(t *testing.T) {
 		s.expectStdout(ok)
 	})
 	t.Run("D58 a paste marker split from its line", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.waitFor(promptAddress, 1)
 		s.send("\x1b[200~")
 		s.send(r.Address)
@@ -634,21 +671,21 @@ func TestInteractive(t *testing.T) {
 
 	// D-59, §2.3 item 7.
 	t.Run("D59 four lines in one paste", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.waitFor(promptAddress, 1)
 		s.send(r.Address + "\r" + r.Plaintext + "\r" + r.Full + "\rYes\r")
 		s.expectExit(0)
 		s.expectStdout(ok)
 	})
 	t.Run("D59 more lines than questions", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.waitFor(promptAddress, 1)
 		s.send(r.Address + "\r" + r.Plaintext + "\r" + r.Full + "\rYes\rNo\rmore\r")
 		s.expectExit(0)
 		s.expectStdout(ok)
 	})
 	t.Run("D59 two lines, then two", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe)
+		s := startSession(t, bin, stdoutPipe, "--answer")
 		s.waitFor(promptAddress, 1)
 		s.send(r.Address + "\r" + r.Plaintext + "\r")
 		s.waitFor(promptSignature, 1)
@@ -660,7 +697,7 @@ func TestInteractive(t *testing.T) {
 	// D-60.
 	t.Run("D60 --signature-file asks no signature", func(t *testing.T) {
 		sig := writeFile(t, "sig.txt", []byte(r.Full+"\n"))
-		s := startSession(t, bin, stdoutPipe, "--signature-file", sig)
+		s := startSession(t, bin, stdoutPipe, "--answer", "--signature-file", sig)
 		s.waitFor(promptAddress, 1)
 		s.send(r.Address + "\r")
 		s.waitFor(promptPlaintext, 1)
@@ -674,7 +711,7 @@ func TestInteractive(t *testing.T) {
 		}
 	})
 	t.Run("D60 --receipt shows the address and plaintext, asks the answer only", func(t *testing.T) {
-		s := startSession(t, bin, stdoutPipe, "--receipt", receiptPath(t, "valid-multisig.json"), "--receipt-pubkey", testReceiptPubKeyBase64())
+		s := startSession(t, bin, stdoutPipe, "--answer", "--receipt", receiptPath(t, "valid-multisig.json"), "--receipt-pubkey", testReceiptPubKeyBase64())
 		s.waitFor(promptAnswer, 1)
 		term := s.term.String()
 		// Shown and broken as any text from a file (answer v2 spec 6.6).
@@ -722,27 +759,36 @@ func TestInteractive(t *testing.T) {
 	} {
 		c := c
 		t.Run("D61 colour when "+c.name, func(t *testing.T) {
-			s := startSession(t, bin, stdoutOwnPty)
+			s := startSession(t, bin, stdoutOwnPty, "--answer")
 			s.answerAll(r.Address, r.Plaintext, r.Full, c.answer)
 			s.expectExit(c.code)
 			got := strings.ReplaceAll(s.stdout.String(), "\r\n", "\n")
-			// The verdict on the last line is coloured as on the first.
-			if want := withVerdictLast(c.want); got != want {
-				t.Errorf("stdout on a terminal\n got: %q\nwant: %q", got, want)
-			}
+			// The verdict is coloured. These results are the tool's own words
+			// only: the verdict is not repeated last. The tool's own lines are
+			// broken at spaces on a terminal: joined back, they are the lines.
+			checkLaidOut(t, "stdout on a terminal", onSizedTerminal(t, c.want), got, 80, &laidOutCount{})
 		})
 	}
 	t.Run("D61 all on one terminal: results printed after the terminal is restored", func(t *testing.T) {
-		s := startSession(t, bin, stdoutSamePty)
+		s := startSession(t, bin, stdoutSamePty, "--answer")
 		s.answerAll(r.Address, r.Plaintext, r.Full, "Yes")
 		s.expectExit(0)
 		term := s.term.String()
 		// With output processing back on, each result line ends CR LF; a
 		// result written while the terminal was still raw would end LF only.
-		want := "\x1b[1;32mVerification passed.\x1b[0m\r\n" + strings.ReplaceAll(msOK(2, 3, 2)+pV1+anOK(r.AnswerHash), "\n", "\r\n") +
-			"\x1b[1;32mVerification passed.\x1b[0m\r\n"
-		if !strings.HasSuffix(term, want) {
-			t.Errorf("terminal ends\n got: %q\nwant: %q", term[max(0, len(term)-len(want)-40):], want)
+		// The tool's own lines are broken at spaces: joined back, the
+		// result is the lines, the tool's own words only, so the verdict is
+		// printed once.
+		verdict := "\x1b[1;32mVerification passed.\x1b[0m\r\n"
+		i := strings.Index(term, verdict)
+		if i < 0 {
+			t.Fatalf("terminal %q: no result that starts with %q", term, verdict)
 		}
+		result := term[i:]
+		if strings.Count(result, "\n") != strings.Count(result, "\r\n") {
+			t.Errorf("a line of the result ends LF only: %q", result)
+		}
+		want := strings.TrimSuffix(verdict, "\r\n") + "\n" + msOK(2, 3, 2) + pV1 + anOK(r.AnswerHash)
+		checkLaidOut(t, "the result on the terminal", want, strings.ReplaceAll(result, "\r\n", "\n"), 80, &laidOutCount{})
 	})
 }

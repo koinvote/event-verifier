@@ -465,15 +465,15 @@ func TestRunV2FileFlags(t *testing.T) {
 		{"--preimage-file", filepath.Join(t.TempDir(), "none"), "--answer-file", filepath.Join(t.TempDir(), "none")},
 	} {
 		got := run(t, args, lines(r2.address, r2.plaintext, r2.signature))
-		if want := usageBothFiles + "\n\n" + usage; got.stderr != want || got.stdout != "" || got.code != 2 {
-			t.Errorf("%q: code %d, stdout %q, stderr\n got: %q\nwant: %q", args, got.code, got.stdout, got.stderr, want)
+		if head, rest := cutUsage(got.stderr); head != usageBothFiles || usageProblem(rest) != "" || got.stdout != "" || got.code != 2 {
+			t.Errorf("%q: code %d, stdout %q, usage text: %s, stderr\n got: %q\nwant: %q and the usage text", args, got.code, got.stdout, usageProblem(rest), got.stderr, usageBothFiles)
 		}
 	}
 	// The flag package's own error for a missing argument.
 	got := run(t, []string{"--preimage-file"}, "")
-	head, rest, _ := strings.Cut(got.stderr, "\n\n")
-	if !sameUsageText(head, flagError(t, []string{"--preimage-file"})) || rest != usage || got.code != 2 {
-		t.Errorf("--preimage-file without a file: code %d, stderr %q", got.code, got.stderr)
+	head, rest := cutUsage(got.stderr)
+	if !sameUsageText(head, flagError(t, []string{"--preimage-file"})) || usageProblem(rest) != "" || got.code != 2 {
+		t.Errorf("--preimage-file without a file: code %d, usage text: %s, stderr %q", got.code, usageProblem(rest), got.stderr)
 	}
 
 	// With --signature-file: stdin carries the address and the plaintext.

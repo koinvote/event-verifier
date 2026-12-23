@@ -91,11 +91,13 @@ func shownCap(cols int) int {
 // that holds text that came in reaches past column cols up to the end of
 // that text (the last closing quote on the line; the tool's own words
 // after it may wrap), and no piece of a value on a continuation line takes
-// more than shownCap(cols) columns, the closing quote aside.
+// more than shownCap(cols) columns, the closing quote aside. A row the tool
+// broke off one of its own lines that holds one word longer than a row (a
+// hash) is wider, as it must be: it is left for the window to fold.
 func assertFitsTerminal(t *testing.T, name, out string, cols int) {
 	t.Helper()
 	for i, l := range strings.Split(strings.TrimSuffix(out, "\n"), "\n") {
-		if toolLine.MatchString(l) || l == narrowNote {
+		if toolLine.MatchString(l) || l == narrowNote || longWordRow.MatchString(l) {
 			continue
 		}
 		upTo := l
@@ -114,16 +116,30 @@ func assertFitsTerminal(t *testing.T, name, out string, cols int) {
 	}
 }
 
-// assertNarrowNote checks the Note line right after the first verdict, and
-// the verdict last.
+// longWordRow is a row the tool broke off one of its own lines that holds a
+// single word, after the spaces it is indented with.
+var longWordRow = regexp.MustCompile(`^ +[^ |]\S*$`)
+
+// assertNarrowNote checks the Note right after the first verdict, and the
+// verdict last. The Note is one of the tool's own lines: on a terminal it is
+// broken at its spaces, its further rows indented two spaces; joined back it
+// is the Note, word for word.
 func assertNarrowNote(t *testing.T, name, out string) {
 	t.Helper()
 	ls := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
-	if len(ls) < 3 || ls[1] != narrowNote || ls[len(ls)-1] != ls[0] {
+	note, k := "", 1
+	if len(ls) > 1 {
+		note, k = ls[1], 2
+		for k < len(ls) && strings.HasPrefix(ls[k], "  ") && !strings.HasPrefix(ls[k], "   ") {
+			note += " " + ls[k][2:]
+			k++
+		}
+	}
+	if len(ls) < 3 || note != narrowNote || ls[len(ls)-1] != ls[0] {
 		t.Errorf("%s: want the verdict, %q, the lines, and the verdict again:\n%s", name, narrowNote, out)
 	}
-	if strings.Count(out, narrowNote) != 1 {
-		t.Errorf("%s: the Note is printed %d times", name, strings.Count(out, narrowNote))
+	if n := strings.Count(out, "Note: this window"); n != 1 {
+		t.Errorf("%s: the Note is printed %d times", name, n)
 	}
 }
 
@@ -206,15 +222,25 @@ func TestResultOnNarrowTerminal(t *testing.T) {
 }
 
 // Spec 6.7 item 2: on a terminal of 80 columns or more, one that reports
-// no size, or no terminal, the output is what it was, with no Note.
+// no size, or no terminal, the output is what it was, with no Note. On a
+// terminal of 80 columns or more the tool's own lines are broken at spaces:
+// joined back, the output is what a pipe gets. On one that reports no size
+// nothing is broken: the output is what a pipe gets, byte for byte.
 func TestResultOnWideTerminalIsUnchanged(t *testing.T) {
 	bin := buildBinary(t)
 	for _, c := range narrowCases(t) {
 		want := run(t, c.args, c.input)
 		for _, cols := range []int{80, 120, 0} {
 			out, code := runOnTerminal(t, bin, cols, c.args, c.input)
-			if out != want.stdout || code != want.code {
-				t.Errorf("%s, %d columns: stdout\n got: %q\nwant: %q (what a pipe gets)", c.name, cols, out, want.stdout)
+			name := fmt.Sprintf("%s, %d columns", c.name, cols)
+			if code != want.code {
+				t.Errorf("%s: exit status %d, %d through a pipe", name, code, want.code)
+			}
+			if cols == 0 && out != want.stdout {
+				t.Errorf("%s: stdout\n got: %q\nwant: %q (what a pipe gets)", name, out, want.stdout)
+			}
+			if cols != 0 {
+				checkLaidOut(t, name, want.stdout, out, cols, &laidOutCount{})
 			}
 			if strings.Contains(out, "Note: this window") {
 				t.Errorf("%s, %d columns: a Note about the window", c.name, cols)
@@ -324,7 +350,7 @@ func TestNarrowTerminalReceiptSummaryUsesThePromptsWindow(t *testing.T) {
 	} {
 		c := c
 		t.Run(c.name, func(t *testing.T) {
-			s := startSessionSizes(t, bin, c.mode, c.errCols, c.outCols, "--receipt", receipt, "--receipt-pubkey", pub)
+			s := startSessionSizes(t, bin, c.mode, c.errCols, c.outCols, "--answer", "--receipt", receipt, "--receipt-pubkey", pub)
 			s.waitFor(promptAnswer, 1)
 			s.settle()
 			term := s.term.String()
@@ -345,20 +371,25 @@ func TestNarrowTerminalReceiptSummaryUsesThePromptsWindow(t *testing.T) {
 			if ia, ip, iq := summaryIndexes(t, term, k.Address, k.Message, promptAnswer); ia < 0 || ip < 0 || !(ia < ip && ip < iq) {
 				t.Errorf("want the address, then the plaintext, then the prompt: %q", renderScreen(term))
 			}
-			s.send("\r")
+			s.send("\x03")
 			s.finish()
 		})
 	}
 }
 
 // Spec 6.8 item 2: in a window narrower than a question's prompt, the row
-// is not drawn again on each key: the prompt is on the screen once.
+// is not drawn again on each key: the prompt is on the screen once. The
+// answer's prompt, asked with --answer, is 13 columns wide: the windows are
+// narrower than that.
 func TestNarrowTerminalPromptWiderThanTheWindow(t *testing.T) {
 	bin := buildBinary(t)
-	for _, cols := range []int{20, 25, 36, 40} {
+	for _, cols := range []int{6, 8, 10, 12} {
 		cols := cols
 		t.Run(fmt.Sprintf("%d columns", cols), func(t *testing.T) {
-			s := startSessionSize(t, bin, stdoutPipe, cols)
+			if colWidth(promptAnswer) <= cols {
+				t.Fatalf("the answer's prompt, %q, fits a window of %d columns", promptAnswer, cols)
+			}
+			s := startSessionSize(t, bin, stdoutPipe, cols, "--answer")
 			s.waitFor(promptAddress, 1)
 			s.send("bc1q\rp\rs\r")
 			s.waitFor(promptAnswer, 1)

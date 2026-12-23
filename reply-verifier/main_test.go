@@ -250,14 +250,14 @@ func TestNoNetworkPackages(t *testing.T) {
 	}
 }
 
-// releases lists, oldest first, every release that took the copies under
-// internal/pkg from another backend commit or raised the MINOR or MAJOR
-// version: the version, the backend commit BACKEND_COMMIT records, and the
-// SHA-256 of the manifest copied from that commit
-// (internal/pkg/multisig/testdata/reply-verifier-manifest.json, which holds
-// the SHA-256 of every other copied file and the module versions; the copied
-// TestReplyVerifierManifest checks the copies against it). A sync adds a row
-// (spec §5.5: every sync raises the version).
+// releases lists every release, oldest first: the version, the backend
+// commit BACKEND_COMMIT records, and the SHA-256 of the manifest copied from
+// that commit (internal/pkg/multisig/testdata/reply-verifier-manifest.json,
+// which holds the SHA-256 of every other copied file and the module versions;
+// the copied TestReplyVerifierManifest checks the copies against it). A sync
+// adds a row (spec §5.5: every sync raises the version); a release that took
+// no new copies adds one too, with the commit and the manifest of the row
+// before it.
 var releases = []struct {
 	version, backendCommit, manifestSHA256 string
 }{
@@ -269,6 +269,10 @@ var releases = []struct {
 	// checked through the SHA-256 preimage, and v1 plaintexts with an
 	// account part are read: MINOR (spec 5).
 	{"1.2.0", "d6580b24729e3045b3bb5fc5283ba397ed249f0e", "0e946ef5756c6fb68ff91f6c72c9e820d245e5b326fae64a1f5861641c520657"},
+	// The copies of 1.2.0, not synced again: three questions unless --answer
+	// asks the fourth, and the tool's own lines broken at spaces on a
+	// terminal: PATCH.
+	{"1.2.1", "d6580b24729e3045b3bb5fc5283ba397ed249f0e", "0e946ef5756c6fb68ff91f6c72c9e820d245e5b326fae64a1f5861641c520657"},
 }
 
 func parseVersion(t *testing.T, v string) [3]int {

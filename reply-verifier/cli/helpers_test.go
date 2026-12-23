@@ -91,7 +91,10 @@ const (
 	//
 	// --preimage-file (answer v2 spec 2.6, 6.3) follows --answer-file, in
 	// the same columns.
-	usage = `Usage: verify-reply [flags]
+	//
+	// This is release 1.2.0's text: usageProblem checks this version's
+	// against it.
+	usage120 = `Usage: verify-reply [flags]
 
 Checks the Bitcoin signature of a Koinvote reply. Run it without flags and
 paste what it asks for: the Bitcoin address, the plaintext, the signature and,
@@ -203,6 +206,9 @@ func run(t *testing.T, args []string, stdin string) result {
 		}
 		if !printsNoVerdict(args) {
 			assertVerdictLast(t, fmt.Sprintf("cli.Run(%q)", args), d.r.stdout)
+		}
+		if strings.Contains(d.r.stdout, runAgainLine) {
+			t.Errorf("cli.Run(%q): stdout has %q, which is printed in no case: %q", args, runAgainLine, d.r.stdout)
 		}
 		// Input the tool did not read is not mentioned (spec 6.5).
 		if strings.Contains(d.r.stdout, "more input followed") {
